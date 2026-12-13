@@ -380,6 +380,8 @@ def _test_marker_to_string_escapes_impl(env, _target):
         # Escapes the characters that cannot be written as they are; upstream
         # writes them as they are.
         ("os_name == 'a\\\\b'", "os_name == \"a\\\\b\""),
+        ("os_name == 'a\\\\'", "os_name == \"a\\\\\""),
+        ("os_name == 'a\\\\\"b\\x27c'", "os_name == \"a\\\\\\x22b'c\""),
         ("os_name == 'a\\nb\\rc\\x00d'", "os_name == \"a\\nb\\rc\\x00d\""),
     ]
     for src, expected in cases:
