@@ -92,15 +92,15 @@ The time is of Bazel 8.5.0 on a laptop, only the ratios are meaningful.
 
 | Workload                     | Steps | Bazel, µs |
 | ---------------------------- | ----: | --------: |
-| `evaluate_long`              |  2018 |     288.5 |
+| `evaluate_long`              |  2032 |     288.5 |
 | `evaluate_long_parsed`       |   659 |      87.8 |
-| `evaluate_partial`           |   306 |      49.5 |
-| `evaluate_string`            |   121 |      19.0 |
-| `evaluate_two_strings`       |   250 |      37.3 |
-| `evaluate_version`           |   211 |      38.3 |
+| `evaluate_partial`           |   310 |      49.5 |
+| `evaluate_string`            |   124 |      19.0 |
+| `evaluate_two_strings`       |   254 |      37.3 |
+| `evaluate_version`           |   214 |      38.3 |
 | `evaluate_version_parsed`    |   120 |      20.6 |
-| `parse_long`                 |  1360 |     215.6 |
-| `requirement_parse`          |   381 |      68.4 |
+| `parse_long`                 |  1374 |     215.6 |
+| `requirement_parse`          |   382 |      68.4 |
 | `specifier_set_contains`     |    66 |      11.7 |
 | `specifier_set_parse`        |   146 |      26.2 |
 | `tags_get_supported`         |  1227 |     186.0 |
