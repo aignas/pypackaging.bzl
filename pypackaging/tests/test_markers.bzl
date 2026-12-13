@@ -493,6 +493,15 @@ def _test_format_full_version_impl(env, _target):
         markers.format_full_version({"major": 0, "minor": 0, "micro": 0}),
     ).equals("0.0.0")
 
+def _test_marker_try_parse_impl(env, _target):
+    for src in ["", " ", "os_name == 'posix'", "(os_name == 'a' or extra == 'Foo_Bar') and 'x' not in sys.platform"]:
+        env.expect.where(marker = src).that_str(repr(markers.try_parse(src))).equals(repr(markers.parse(src)))
+
+    # Every input that `parse` rejects.
+    for src, overrides, _ in _FAILURES:
+        if overrides == None:
+            env.expect.where(marker = src).that_bool(markers.try_parse(src) == None).equals(True)
+
 def _test_marker_variables_impl(env, _target):
     cases = [
         ("", []),
@@ -707,6 +716,7 @@ def markers_test_suite(name):
             "test_marker_evaluate_partial": _test_marker_evaluate_partial_impl,
             "test_format_full_version": _test_format_full_version_impl,
             "test_marker_variables": _test_marker_variables_impl,
+            "test_marker_try_parse": _test_marker_try_parse_impl,
         },
         extra_tests = failure_tests,
     )

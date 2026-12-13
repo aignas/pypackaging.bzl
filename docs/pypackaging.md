@@ -222,6 +222,31 @@ group are dropped. Fails if a string value contains both `"` and `'`.
 The normalized marker string ("" for an empty tree).
 
 
+<a id="pypackaging.markers.try_parse"></a>
+
+## pypackaging.markers.try_parse
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.markers.try_parse(<a href="#pypackaging.markers.try_parse-marker_str">marker_str</a>)
+</pre>
+
+Like `parse`, but returns None instead of failing on invalid input.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.markers.try_parse-marker_str"></a>marker_str |  The marker string to parse.   |  none |
+
+**RETURNS**
+
+The parsed marker tree (see `parse`), or None if `marker_str` is not a
+  valid marker.
+
+
 <a id="pypackaging.markers.variables"></a>
 
 ## pypackaging.markers.variables
