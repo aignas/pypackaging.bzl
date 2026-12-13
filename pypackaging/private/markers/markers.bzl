@@ -485,14 +485,31 @@ def parse_marker(marker_str):
 # Serialization (upstream `str(Marker)`)
 # ---------------------------------------------------------------------------
 
+# The characters that `parse` does not accept as they are in a quoted string,
+# and their escape sequences. The backslash is first, so that the backslashes
+# of the other escape sequences are not escaped again.
+_ESCAPES = (
+    ("\\", "\\\\"),
+    ("\n", "\\n"),
+    ("\r", "\\r"),
+    ("\000", "\\x00"),
+)
+
 def _format_node(node):
-    if node.type == "string":
-        if "\"" not in node.value:
-            return "\"" + node.value + "\""
-        if "'" not in node.value:
-            return "'" + node.value + "'"
-        fail("Cannot serialize marker value containing both quote characters: {}".format(repr(node.value)))
-    return node.value
+    if node.type != "string":
+        return node.value
+    value = node.value
+    if "\\" in value or "\n" in value or "\r" in value or "\000" in value:
+        for char, escape in _ESCAPES:
+            value = value.replace(char, escape)
+    if "\"" not in value:
+        return "\"" + value + "\""
+    if "'" not in value:
+        return "'" + value + "'"
+
+    # A quoted string ends at the first quote character, even an escaped one,
+    # so the quotes are written as hex escapes.
+    return "\"" + value.replace("\"", "\\x22") + "\""
 
 def _format_item(item):
     lhs, op, rhs = item
@@ -512,7 +529,12 @@ def marker_to_string(markers):
     Variables and `extra`/`extras`/`dependency_groups` values are emitted in
     their normalized form, string values are double-quoted (or single-quoted
     when the value contains `"`), and redundant outer parentheses around a
-    group are dropped. Fails if a string value contains both `"` and `'`.
+    group are dropped.
+
+    Unlike upstream, the output can always be parsed again to the same tree:
+    backslashes, newlines, carriage returns and NUL characters are written as
+    escape sequences, and a value that contains both `"` and `'` is
+    double-quoted with `"` written as `\\x22`.
 
     Args:
         markers: A parsed marker tree (from `parse`).

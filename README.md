@@ -173,6 +173,9 @@ differs in the following ways:
   - `markers.evaluate_partial` is not in `packaging`: it evaluates the
     comparisons of the variables that are in `environment` and returns `True`,
     `False` or the marker that is left to evaluate.
+  - `markers.to_string` output always parses to the same marker: backslashes,
+    newlines, carriage returns and NUL characters are escaped, and a value with
+    both `"` and `'` is written with `\x22` (`packaging` fails on the latter).
 - **Requirements**: `requirements.parse` normalizes `name` and returns sorted,
   deduplicated, normalized `extras` (with original spellings in `raw_name` and
   `raw_extras`). `specifier` is `None` for URL requirements.

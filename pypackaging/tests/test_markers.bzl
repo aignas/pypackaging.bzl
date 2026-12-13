@@ -371,6 +371,25 @@ def _test_marker_to_string_impl(env, _target):
         env.expect.where(marker = src).that_str(markers.to_string(markers.parse(src))).equals(expected)
     env.expect.that_str(markers.to_string([])).equals("")
 
+def _test_marker_to_string_escapes_impl(env, _target):
+    # Unlike upstream, the output parses to the same value.
+    cases = [
+        # Uses `\x22` for `"` when the value contains both quote characters;
+        # upstream fails.
+        ("os_name == 'a\\x27b\"c'", "os_name == \"a'b\\x22c\""),
+        # Escapes the characters that cannot be written as they are; upstream
+        # writes them as they are.
+        ("os_name == 'a\\\\b'", "os_name == \"a\\\\b\""),
+        ("os_name == 'a\\\\'", "os_name == \"a\\\\\""),
+        ("os_name == 'a\\\\\"b\\x27c'", "os_name == \"a\\\\\\x22b'c\""),
+        ("os_name == 'a\\nb\\rc\\x00d'", "os_name == \"a\\nb\\rc\\x00d\""),
+    ]
+    for src, expected in cases:
+        parsed = markers.parse(src)
+        got = markers.to_string(parsed)
+        env.expect.where(marker = src).that_str(got).equals(expected)
+        env.expect.where(marker = src).that_str(markers.parse(got)[0][2].value).equals(parsed[0][2].value)
+
 def _partial(marker, environment):
     result = markers.evaluate_partial(markers.parse(marker), environment)
     if type(result) == "bool":
@@ -598,15 +617,11 @@ _FAILURES = [
     ("extra == 'a'", {"extra": ["a", 1]}, ["must be a string or a list/tuple/set of strings"]),
     ("os_name == 'a'", {"os_name": 1}, ["the left-hand side must be a string"]),
     ("'a' in extras", {"extras": ["a", 1]}, ["must contain only strings"]),
-    # Serialization failure when a marker string contains both quote characters.
-    ("os_name == 'a\\x27b\"c'", "to_string", ["Cannot serialize marker value containing both quote characters"]),
 ]
 
 def _failure_subject_impl(ctx):
     m = markers.parse(ctx.attr.marker)
-    if ctx.attr.to_string:
-        markers.to_string(m)
-    elif ctx.attr.env_overrides:
+    if ctx.attr.env_overrides:
         env = dict(_ENV)
         for k, v in json.decode(ctx.attr.env_overrides).items():
             if v == None:
@@ -627,7 +642,6 @@ _failure_subject = rule(
         "env_overrides": attr.string(),
         "marker": attr.string(mandatory = True),
         "partial": attr.bool(),
-        "to_string": attr.bool(),
     },
 )
 
@@ -638,8 +652,7 @@ def _failure_tests(name):
     for i, (marker, overrides, fragments) in enumerate(_FAILURES):
         test_name = "{}_{}".format(name, i)
         env_overrides = ""
-        to_string = overrides == "to_string"
-        if overrides != None and not to_string:
+        if overrides != None:
             encoded = {}
             for k, v in overrides.items():
                 encoded[k] = {"tuple": list(v)} if type(v) == "tuple" else v
@@ -649,7 +662,6 @@ def _failure_tests(name):
             name = test_name + "_subject",
             marker = marker,
             env_overrides = env_overrides,
-            to_string = to_string,
         )
         expect_failure_test(test_name, test_name + "_subject", fragments)
         names.append(test_name)
@@ -711,6 +723,7 @@ def markers_test_suite(name):
             "test_marker_string_literals": _test_marker_string_literals_impl,
             "test_marker_grammar": _test_marker_grammar_impl,
             "test_marker_to_string": _test_marker_to_string_impl,
+            "test_marker_to_string_escapes": _test_marker_to_string_escapes_impl,
             "test_marker_evaluate_partial": _test_marker_evaluate_partial_impl,
             "test_format_full_version": _test_format_full_version_impl,
             "test_marker_variables": _test_marker_variables_impl,
