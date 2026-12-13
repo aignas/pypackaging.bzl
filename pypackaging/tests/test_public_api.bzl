@@ -5,7 +5,7 @@ load(":test_helpers.bzl", "unit_test_suite")
 
 # The complete public API.
 _PUBLIC_API = {
-    "markers": ["evaluate", "evaluate_partial", "format_full_version", "parse", "to_string", "variables"],
+    "markers": ["VARIABLES", "evaluate", "evaluate_partial", "format_full_version", "parse", "to_string", "variables"],
     "requirements": ["parse", "to_string"],
     "specifiers": [
         "contains",

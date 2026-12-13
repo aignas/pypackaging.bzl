@@ -82,6 +82,7 @@ def _check_markers():
         markers.variables(parsed) == ["os_name", "python_version", "sys_platform"],
         "markers.variables(parsed)",
     )
+    _check("platform_machine" in markers.VARIABLES, "markers.VARIABLES")
     _check(
         markers.format_full_version(struct(major = 3, minor = 14, micro = 0, releaselevel = "candidate", serial = 1)) == "3.14.0rc1",
         "markers.format_full_version(candidate)",

@@ -22,25 +22,28 @@ _WS = " \t"
 # letters and digits that can legitimately appear next to a token.
 _ASCII_WORD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
 
+# The canonical names of the marker variables, sorted.
+VARIABLES = (
+    "dependency_groups",
+    "extra",
+    "extras",
+    "implementation_name",
+    "implementation_version",
+    "os_name",
+    "platform_machine",
+    "platform_python_implementation",
+    "platform_release",
+    "platform_system",
+    "platform_version",
+    "python_full_version",
+    "python_version",
+    "sys_platform",
+)
+
 # Pre-allocated variable nodes.
 _VAR_NODES = {
     name: struct(type = "variable", value = name)
-    for name in (
-        "dependency_groups",
-        "extra",
-        "extras",
-        "implementation_name",
-        "implementation_version",
-        "os_name",
-        "platform_machine",
-        "platform_python_implementation",
-        "platform_release",
-        "platform_system",
-        "platform_version",
-        "python_full_version",
-        "python_version",
-        "sys_platform",
-    )
+    for name in VARIABLES
 }
 
 # The spellings of the variables, keyed by the first character. A match must
@@ -1083,4 +1086,5 @@ markers = struct(
     format_full_version = format_full_version,
     to_string = marker_to_string,
     variables = marker_variables,
+    VARIABLES = VARIABLES,
 )
