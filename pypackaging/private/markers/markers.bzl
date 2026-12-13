@@ -1046,6 +1046,9 @@ def marker_variables(markers):
     checking `"extra" in markers.variables(m)` does not false-positive on
     quoted strings containing `"extra"`.
 
+    The complete sorted tuple of canonical marker variable names is exported as
+    `markers.VARIABLES`.
+
     Args:
         markers: A parsed marker tree (list), as returned by `parse`. An empty
             list returns `[]`.

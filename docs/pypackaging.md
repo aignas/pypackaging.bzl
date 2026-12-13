@@ -241,6 +241,9 @@ names are in canonical underscore form. String literals are ignored, so
 checking `"extra" in markers.variables(m)` does not false-positive on
 quoted strings containing `"extra"`.
 
+The complete sorted tuple of canonical marker variable names is exported as
+`markers.VARIABLES`.
+
 
 **PARAMETERS**
 
