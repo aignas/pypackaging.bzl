@@ -85,6 +85,16 @@ pypackaging.version.try_parse("not a version")  # None (parse() would fail)
 spec = pypackaging.specifiers.parse_set(">=1.0,<2")
 pypackaging.specifiers.set_contains(spec, "1.5")  # True
 pypackaging.specifiers.set_filter(spec, ["0.9", "1.1", "1.2rc1"])  # ["1.1"]
+pypackaging.specifiers.try_parse(">=1.0.*")  # None (parse() would fail)
+
+# Ranges: the versions that specifiers match, as sets that can be combined.
+ranges = pypackaging.ranges
+supported = ranges.intersection(
+    pypackaging.specifiers.to_ranges(pypackaging.specifiers.parse(">=3.9")),
+    pypackaging.specifiers.to_ranges(pypackaging.specifiers.parse("<3.13")),
+)
+ranges.contains(supported, "3.13rc1")  # False
+ranges.is_subset(pypackaging.specifiers.to_ranges(pypackaging.specifiers.parse("==3.10.*")), supported)  # True
 
 # Markers (PEP 508). There is no default environment: supply every variable
 # the marker uses ("extra" defaults to "").
@@ -154,12 +164,16 @@ Because Starlark has no classes, exceptions, or host Python runtime, the API
 differs in the following ways:
 
 - **Structs and `fail()`**: Parsed objects are structs rather than classes, and
-  invalid inputs call `fail()` (`version.try_parse` returns `None`).
+  invalid inputs call `fail()` (`version.try_parse` and `specifiers.try_parse`
+  return `None`).
 - **Versions**: Compare versions via their `key` field (`v1.key < v2.key`), and
   use `version.to_string(v)` for the normalized string (`version_str` retains
   the input text).
 - **Specifiers**: Pass `prereleases` to `contains`, `set_contains`, `filter`, or
   `set_filter`. `~=` derives its prefix from the normalized version per PEP 440.
+  `specifiers.to_ranges` and the `ranges` functions are not in `packaging`:
+  they turn specifiers into sets of versions that can be intersected,
+  combined and compared.
 - **Markers**:
   - `markers.parse` accepts empty or whitespace-only strings (returning `[]`,
     which evaluates to `True`).

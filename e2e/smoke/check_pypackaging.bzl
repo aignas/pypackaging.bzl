@@ -48,6 +48,20 @@ def _check_specifiers():
     _check(specifiers.set_contains(specifiers.parse_set("~=1.4"), "1.9"), "'1.9' in '~=1.4'")
     _check(not specifiers.set_contains(specifiers.parse_set("~=1.4"), "2.0"), "'2.0' not in '~=1.4'")
     _check(specifiers.set_contains(specifiers.parse_set("==1.*"), "1.3"), "'1.3' in '==1.*'")
+    _check(specifiers.try_parse(">=1.*") == None, "specifiers.try_parse(invalid)")
+
+def _check_ranges():
+    ranges = pypackaging.ranges
+    to_ranges = pypackaging.specifiers.to_ranges
+    parse = pypackaging.specifiers.parse
+    supported = ranges.intersection(to_ranges(parse(">=1.0")), to_ranges(parse("<2")))
+    _check(ranges.contains(supported, "1.5"), "'1.5' in range of '>=1.0,<2'")
+    _check(not ranges.contains(supported, "2.0rc1"), "'2.0rc1' not in range of '>=1.0,<2'")
+    _check(ranges.is_subset(to_ranges(parse("==1.4.*")), supported), "'==1.4.*' is a subset of '>=1.0,<2'")
+    _check(
+        ranges.union(supported, ranges.complement(supported)) == ranges.FULL,
+        "a range and its complement cover all versions",
+    )
 
 def _check_markers():
     markers = pypackaging.markers
@@ -134,6 +148,7 @@ def _check_utils():
 def _smoke_test_impl(ctx):
     _check_version()
     _check_specifiers()
+    _check_ranges()
     _check_markers()
     _check_requirements()
     _check_tags()

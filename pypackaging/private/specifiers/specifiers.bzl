@@ -17,9 +17,11 @@ Differences from `packaging.specifiers`:
   and `==1` equal).
 * `===` compares case-insensitively using ASCII case folding only.
 * `parse` and `parse_set` fail on invalid input, since Starlark has no
-  exceptions.
+  exceptions. Use `try_parse` to get None instead.
+* `to_ranges` is not in `packaging`, see the `ranges` module.
 """
 
+load("//pypackaging/private/ranges:ranges.bzl", "specifier_ranges")
 load(
     "//pypackaging/private/version:version.bzl",
     "contains_whitespace",
@@ -42,20 +44,19 @@ def _fail_invalid_specifier(spec):
     fail("Invalid specifier: {}".format(spec))
 
 def try_parse_specifier(spec_str):
-    """Parses a specifier, returning None if it is invalid.
+    """Like `parse_specifier`, but returns None instead of failing on invalid input.
 
-    Internal helper (e.g. for markers.bzl); not part of the public API.
-
-    The version is parsed once here and validated structurally: the specifier
-    grammar is the PEP 440 version grammar, minus local versions for ordered
-    comparisons and ~=, plus a trailing `.*` on a bare release for == and !=,
-    and with at least two release segments for ~=.
+    The version is parsed once here and validated structurally: the
+    specifier grammar is the PEP 440 version grammar, minus local versions for
+    ordered comparisons and ~=, plus a trailing `.*` on a bare release for ==
+    and !=, and with at least two release segments for ~=.
 
     Args:
         spec_str: The specifier string to parse.
 
     Returns:
-        A specifier struct (see `parse_specifier`), or None.
+        A specifier struct (see `parse_specifier`), or None if `spec_str` is
+        not a valid PEP 440 specifier.
     """
     return _try_parse_stripped_specifier(strip_whitespace(spec_str))
 
@@ -113,6 +114,35 @@ def parse_specifier(spec_str):
     if spec == None:
         _fail_invalid_specifier(spec_str)
     return spec
+
+def specifier_to_ranges(spec):
+    """Returns the set of versions that a specifier matches as a range.
+
+    The range contains a version if and only if `contains(spec, version,
+    prereleases = True)` is True, which is how environment markers compare
+    versions. Combine ranges and check versions against them with the
+    functions of `ranges`; e.g. `ranges.intersection` of the ranges of
+    `>=3.9` and `<3.13` is the range of `>=3.9,<3.13`.
+
+    A range is a sorted list of disjoint
+    `(lower, lower_inclusive, upper, upper_inclusive)` segments. The bounds
+    are compared with the `key` field of versions, and are `None` when
+    unbounded. Bounds that are between versions, e.g. the upper bound of
+    `<3.13`, which is below all the pre-releases of `3.13`, are keys that no
+    version has, so treat the bounds as opaque. Each set of versions has a
+    single representation, so ranges can be compared with `==`: `[]` is the
+    empty range and `ranges.FULL` the range of all versions.
+
+    Args:
+        spec: The specifier struct (see `parse`).
+
+    Returns:
+        The range, or None for `===`, which compares strings rather than
+        versions.
+    """
+    if spec.operator == "===":
+        return None
+    return specifier_ranges(spec.operator, _spec_version(spec), spec.version.endswith(".*"))
 
 def match_specifier_token(s):
     """Matches packaging's SPECIFIER token at the start of `s`.
@@ -522,4 +552,6 @@ specifiers = struct(
     set_contains = specifier_set_contains,
     set_filter = specifier_set_filter,
     set_prereleases = specifier_set_prereleases,
+    to_ranges = specifier_to_ranges,
+    try_parse = try_parse_specifier,
 )

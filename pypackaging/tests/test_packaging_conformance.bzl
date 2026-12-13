@@ -9,6 +9,7 @@ load("@rules_testing//lib:analysis_test.bzl", "analysis_test", "test_suite")
 load("@rules_testing//lib:truth.bzl", "matching")
 load("@rules_testing//lib:util.bzl", "util")
 load("//pypackaging/private/markers:markers.bzl", "markers")
+load("//pypackaging/private/ranges:ranges.bzl", "ranges")
 
 # buildifier: disable=bzl-visibility
 load("//pypackaging/private/specifiers:specifiers.bzl", "specifiers", "try_parse_specifier")
@@ -154,6 +155,113 @@ def _conformance_specifier_set_filter(env):
     _expect_no_failures(env, _filter_failures(SET_FILTER_CASES, specifiers.parse_set, specifiers.set_filter))
 
 _tests.append(_conformance_specifier_set_filter)
+
+# Ranges: a range contains the same versions as its specifier with
+# `prereleases = True`.
+
+def _range_failures(cases):
+    failures = []
+    for spec, candidate, want in cases:
+        if spec.startswith("==="):
+            continue
+        if ranges.contains(specifiers.to_ranges(specifiers.parse(spec)), candidate) != want:
+            failures.append("{} in range of {}: want {}".format(candidate, spec, want))
+    return failures
+
+def _matrix_cases():
+    cases = []
+    for spec, row in MATRIX:
+        for i, candidate in enumerate(MATRIX_VERSIONS):
+            cases.append((spec, candidate, row[i] == "T"))
+    return cases
+
+def _conformance_specifier_ranges(env):
+    cases = [(spec, candidate, want) for candidate, spec, want in SPECIFIER_CASES]
+    _expect_no_failures(env, _range_failures(cases + _matrix_cases()))
+
+_tests.append(_conformance_specifier_ranges)
+
+# The rows of MATRIX that the set operations are checked with, pairwise.
+_RANGE_SPECS = [
+    "!=3.13",
+    "!=3.13.*",
+    "!=3.13.0+local",
+    "<1!3.13",
+    "<3.13",
+    "<3.13.0.post1",
+    "<3.13.0rc1",
+    "<3.13.post1",
+    "<=3.13",
+    "<=3.13.0rc1",
+    "==3.10.*",
+    "==3.13",
+    "==3.13.*",
+    "==3.13.0+local",
+    ">1!3.0",
+    ">3.13",
+    ">3.13.0.dev1",
+    ">3.13.0.post1",
+    ">3.13.0a1.post2",
+    ">3.13.0rc1",
+    ">=3.13",
+    ">=3.13.0rc1",
+    "~=3.10",
+    "~=3.13.0",
+]
+
+def _range_mismatches(name, got, want, candidates):
+    """Returns the versions of MATRIX_VERSIONS that a range gets wrong.
+
+    Args:
+        name: The name of the range in the failure messages.
+        got: The range.
+        want: A list of bools, whether each of MATRIX_VERSIONS is in the range.
+        candidates: MATRIX_VERSIONS, parsed.
+
+    Returns:
+        A list of failure messages.
+    """
+    failures = []
+    for i, candidate in enumerate(MATRIX_VERSIONS):
+        if ranges.contains(got, candidates[i]) != want[i]:
+            failures.append("{} in {}: want {}".format(candidate, name, want[i]))
+    return failures
+
+def _conformance_range_operations(env):
+    candidates = [version.parse(v) for v in MATRIX_VERSIONS]
+    rows = {}
+    for spec, row in MATRIX:
+        rows[spec] = [c == "T" for c in row.elems()]
+
+    failures = []
+    for spec in _RANGE_SPECS:
+        got = specifiers.to_ranges(specifiers.parse(spec))
+        want = rows[spec]
+        failures.extend(_range_mismatches(
+            "not " + spec,
+            ranges.complement(got),
+            [not w for w in want],
+            candidates,
+        ))
+        for other in _RANGE_SPECS:
+            other_got = specifiers.to_ranges(specifiers.parse(other))
+            other_want = rows[other]
+            failures.extend(_range_mismatches(
+                "{} and {}".format(spec, other),
+                ranges.intersection(got, other_got),
+                [w and other_want[i] for i, w in enumerate(want)],
+                candidates,
+            ))
+            failures.extend(_range_mismatches(
+                "{} or {}".format(spec, other),
+                ranges.union(got, other_got),
+                [w or other_want[i] for i, w in enumerate(want)],
+                candidates,
+            ))
+
+    _expect_no_failures(env, failures)
+
+_tests.append(_conformance_range_operations)
 
 # Markers
 

@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 While the version is 0.x, breaking changes are released as minor versions.
 
+## [Unreleased]
+
+### Added
+
+- `specifiers.to_ranges(spec)` returns the set of versions that a specifier
+  matches as a range, and the `ranges` module has `union`, `intersection`,
+  `complement`, `contains`, `is_subset` and `FULL` to work with them.
+- `specifiers.try_parse(spec_str)` returns `None` instead of failing on an
+  invalid specifier.
+
 ## [0.4.1] - 2026-11-23
 
 ### Added

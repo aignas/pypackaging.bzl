@@ -6,6 +6,7 @@ load(":test_helpers.bzl", "unit_test_suite")
 # The complete public API.
 _PUBLIC_API = {
     "markers": ["evaluate", "evaluate_partial", "format_full_version", "parse", "to_string", "variables"],
+    "ranges": ["FULL", "complement", "contains", "intersection", "is_subset", "union"],
     "requirements": ["parse", "to_string"],
     "specifiers": [
         "contains",
@@ -16,6 +17,8 @@ _PUBLIC_API = {
         "set_contains",
         "set_filter",
         "set_prereleases",
+        "to_ranges",
+        "try_parse",
     ],
     "tags": ["get_supported", "parse_tag", "priority_map", "select_compatible", "tag_str"],
     "utils": [
@@ -72,6 +75,13 @@ def _test_keyword_arguments_impl(env, _target):
     env.expect.that_collection(p.specifiers.set_filter(spec_set = spec_set, versions = ["1.1"], prereleases = None)).contains_exactly(["1.1"])
     env.expect.that_bool(p.specifiers.prereleases(spec = spec)).equals(False)
     env.expect.that_bool(p.specifiers.set_prereleases(spec_set = spec_set) == None).equals(True)
+    env.expect.that_str(repr(p.specifiers.try_parse(spec_str = ">=1.0"))).equals(repr(spec))
+
+    r = p.specifiers.to_ranges(spec = spec)
+    env.expect.that_bool(p.ranges.contains(range = r, version = "1.1")).equals(True)
+    env.expect.that_bool(p.ranges.is_subset(left = r, right = p.ranges.FULL)).equals(True)
+    env.expect.that_bool(p.ranges.union(left = r, right = p.ranges.complement(range = r)) == p.ranges.FULL).equals(True)
+    env.expect.that_bool(p.ranges.intersection(left = r, right = []) == []).equals(True)
 
     marker = p.markers.parse(marker_str = "os_name == 'nt'")
     env.expect.that_bool(p.markers.evaluate(markers = marker, environment = {"os_name": "nt"})).equals(True)
@@ -105,6 +115,17 @@ def _test_readme_examples_impl(env, _target):
     spec = pypackaging.specifiers.parse_set(">=1.0,<2")
     env.expect.that_bool(pypackaging.specifiers.set_contains(spec, "1.5")).equals(True)
     env.expect.that_collection(pypackaging.specifiers.set_filter(spec, ["0.9", "1.1", "1.2rc1"])).contains_exactly(["1.1"])
+    env.expect.that_bool(pypackaging.specifiers.try_parse(">=1.0.*") == None).equals(True)
+
+    ranges = pypackaging.ranges
+    supported = ranges.intersection(
+        pypackaging.specifiers.to_ranges(pypackaging.specifiers.parse(">=3.9")),
+        pypackaging.specifiers.to_ranges(pypackaging.specifiers.parse("<3.13")),
+    )
+    env.expect.that_bool(ranges.contains(supported, "3.13rc1")).equals(False)
+    env.expect.that_bool(
+        ranges.is_subset(pypackaging.specifiers.to_ranges(pypackaging.specifiers.parse("==3.10.*")), supported),
+    ).equals(True)
 
     marker = pypackaging.markers.parse("python_version >= '3.8' and sys_platform == 'linux'")
     env.expect.that_bool(pypackaging.markers.evaluate(marker, {"python_version": "3.12", "sys_platform": "linux"})).equals(True)
