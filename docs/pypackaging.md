@@ -207,7 +207,12 @@ Serializes a parsed marker tree like upstream `str(Marker)`.
 Variables and `extra`/`extras`/`dependency_groups` values are emitted in
 their normalized form, string values are double-quoted (or single-quoted
 when the value contains `"`), and redundant outer parentheses around a
-group are dropped. Fails if a string value contains both `"` and `'`.
+group are dropped.
+
+Unlike upstream, the output can always be parsed again to the same tree:
+backslashes, newlines, carriage returns and NUL characters are written as
+escape sequences, and a value that contains both `"` and `'` is
+double-quoted with `"` written as `\x22`.
 
 
 **PARAMETERS**

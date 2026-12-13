@@ -84,6 +84,10 @@ def _check_markers():
     )
     _check("platform_machine" in markers.VARIABLES, "markers.VARIABLES")
     _check(
+        markers.to_string(markers.parse("os_name == 'a\\x27b\"c'")) == "os_name == \"a'b\\x22c\"",
+        "markers.to_string(both quotes)",
+    )
+    _check(
         markers.format_full_version(struct(major = 3, minor = 14, micro = 0, releaselevel = "candidate", serial = 1)) == "3.14.0rc1",
         "markers.format_full_version(candidate)",
     )
