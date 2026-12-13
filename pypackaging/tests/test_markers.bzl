@@ -493,6 +493,13 @@ def _test_format_full_version_impl(env, _target):
         markers.format_full_version({"major": 0, "minor": 0, "micro": 0}),
     ).equals("0.0.0")
 
+def _test_marker_variables_constant_impl(env, _target):
+    env.expect.that_collection(markers.VARIABLES).contains_exactly(sorted(markers.VARIABLES)).in_order()
+    for name in markers.VARIABLES:
+        lhs = markers.parse(name + " == 'a'")[0][0]
+        env.expect.where(variable = name).that_str(lhs.type).equals("variable")
+        env.expect.where(variable = name).that_str(lhs.value).equals(name)
+
 def _test_marker_variables_impl(env, _target):
     cases = [
         ("", []),
@@ -707,6 +714,7 @@ def markers_test_suite(name):
             "test_marker_evaluate_partial": _test_marker_evaluate_partial_impl,
             "test_format_full_version": _test_format_full_version_impl,
             "test_marker_variables": _test_marker_variables_impl,
+            "test_marker_variables_constant": _test_marker_variables_constant_impl,
         },
         extra_tests = failure_tests,
     )

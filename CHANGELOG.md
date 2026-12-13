@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 While the version is 0.x, breaking changes are released as minor versions.
 
+## [Unreleased]
+
+### Added
+
+- `markers.VARIABLES` is the sorted tuple of the canonical marker variable
+  names.
+
 ## [0.4.1] - 2026-11-23
 
 ### Added
