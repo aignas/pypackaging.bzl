@@ -329,6 +329,46 @@ A struct with fields:
     req_str: The input string with surrounding whitespace stripped.
 
 
+<a id="pypackaging.requirements.parse_requires_dist"></a>
+
+## pypackaging.requirements.parse_requires_dist
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.requirements.parse_requires_dist(<a href="#pypackaging.requirements.parse_requires_dist-req_str">req_str</a>)
+</pre>
+
+Parses a `Requires-Dist` value of wheel or sdist metadata.
+
+Like `parse`, but also accepts the `name @ url;marker` form, without the
+whitespace before the `;` that PEP 508 requires. Older tools wrote it to
+`METADATA` and pip accepts it, so it is still found in published wheels.
+
+The URL of a PEP 508 requirement ends at the first whitespace, so it may
+contain `;`. Each `;` in the URL is tried from left to right, and the first
+one that is followed by a complete marker (until the end of `req_str`)
+separates the URL and the marker. Every other `;` stays in the URL. If no
+`;` is followed by a marker, `req_str` is parsed with `parse`.
+
+The result differs from `parse` only for such URL requirements, which
+`parse` rejects (`foo @ https://x/foo.whl; os_name == 'nt'`) or reads as a
+URL without a marker (`foo @ https://x/foo.whl;os_name=='nt'`).
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.requirements.parse_requires_dist-req_str"></a>req_str |  The `Requires-Dist` value to parse.   |  none |
+
+**RETURNS**
+
+The same struct as `parse`, with `req_str` being `req_str` with
+  surrounding whitespace stripped.
+
+
 <a id="pypackaging.requirements.to_string"></a>
 
 ## pypackaging.requirements.to_string

@@ -13,13 +13,17 @@ load("//pypackaging/private/utils:utils.bzl", "utils")
 load(":test_helpers.bzl", "expect_failure_test", "unit_test_suite")
 
 def _invalid_requirement_subject_rule_impl(ctx):
-    requirements.parse(ctx.attr.req_str)
+    if ctx.attr.requires_dist:
+        requirements.parse_requires_dist(ctx.attr.req_str)
+    else:
+        requirements.parse(ctx.attr.req_str)
     return []
 
 _invalid_requirement_subject_rule = rule(
     implementation = _invalid_requirement_subject_rule_impl,
     attrs = {
         "req_str": attr.string(mandatory = True),
+        "requires_dist": attr.bool(),
     },
 )
 
@@ -206,6 +210,12 @@ _INVALID_REQUIREMENTS = [
     ("foo; os_name == '\303\251' and", "Invalid requirement: Expected a marker variable or quoted string\n    foo; os_name == '\303\251' and\n" + " " * 27 + "^"),
     # Caret position counts code points, not UTF-8 bytes.
     ("foo; os_name == '\303\251\342\202\254' xx", "Invalid requirement: Expected end of dependency specifier\n    foo; os_name == '\303\251\342\202\254' xx\n" + " " * 25 + "^"),
+]
+
+# Inputs that `parse_requires_dist` rejects with the error of `parse`.
+_INVALID_REQUIRES_DIST = [
+    ("dep @ https://x/dep.whl; bogus == 'x'", "Invalid requirement: Expected semicolon (after URL and whitespace) or end\n    dep @ https://x/dep.whl; bogus == 'x'\n          ~~~~~~~~~~~~~~~~~~~^"),
+    ("dep>=1;os_name", "Invalid requirement: Expected marker operator"),
 ]
 
 def _test_parse_requirement_basic_impl(env, _target):
@@ -414,6 +424,46 @@ def _test_requirement_to_string_impl(env, _target):
     for s, expected in cases:
         env.expect.where(req = s).that_str(requirements.to_string(requirements.parse(s))).equals(expected)
 
+def _test_parse_requires_dist_impl(env, _target):
+    # (input, url, marker_str)
+    cases = [
+        ('dep @ https://x/dep.whl; extra == "url"', "https://x/dep.whl", 'extra == "url"'),
+        ("dep @ https://x/dep.whl;os_name==sys_platform", "https://x/dep.whl", "os_name==sys_platform"),
+        ("dep @ https://x/a;param/dep.whl", "https://x/a;param/dep.whl", None),
+        ("dep @ https://x/a;param/dep.whl;os_name=='nt'", "https://x/a;param/dep.whl", "os_name=='nt'"),
+        ("dep @ https://x/a;param/dep.whl; os_name == 'nt'", "https://x/a;param/dep.whl", "os_name == 'nt'"),
+        ("dep @ https://x/dep.whl;platform_release=='a;b'", "https://x/dep.whl", "platform_release=='a;b'"),
+        ("dep @ https://x/dep.whl; platform_release == 'a;b'", "https://x/dep.whl", "platform_release == 'a;b'"),
+        ("dep @ https://x/o'clock.whl;os_name=='nt'", "https://x/o'clock.whl", "os_name=='nt'"),
+        ("dep @ https://x/o'clock;a.whl", "https://x/o'clock;a.whl", None),
+        ("dep @ https://x/dep.whl;", "https://x/dep.whl;", None),
+        (" dep[a] @ https://x/dep.whl;extra=='a' ", "https://x/dep.whl", "extra=='a'"),
+    ]
+    for s, url, marker_str in cases:
+        req = requirements.parse_requires_dist(s)
+        env.expect.where(req = s).that_str(req.name).equals("dep")
+        env.expect.where(req = s).that_str(req.url).equals(url)
+        env.expect.where(req = s).that_str(repr(req.marker_str)).equals(repr(marker_str))
+        env.expect.where(req = s).that_str(repr(req.marker)).equals(repr(markers.parse(marker_str) if marker_str else None))
+        env.expect.where(req = s).that_str(req.req_str).equals(s.strip(" "))
+
+    env.expect.that_str(requirements.to_string(requirements.parse_requires_dist("dep @ https://x/dep.whl;os_name=='nt'"))).equals(
+        "dep @ https://x/dep.whl ; os_name == \"nt\"",
+    )
+
+    # Valid PEP 508 input gives the same result as `parse`.
+    strict = [
+        "packaging",
+        "requests[security, tests]>=2.8.1,==2.8.*;python_version<\"2.7\"",
+        "foo; extra == 'my@extra'",
+        "foo>=1 ; os_name == 'a;b'",
+        "foo @ https://x/a;b@c",
+        "foo @ https://x/a;b ;\t(os_name == 'nt')",
+        "foo [bar] @ https://x/y.whl\t; os_name == 'nt'",
+    ]
+    for s in strict:
+        env.expect.where(req = s).that_str(repr(requirements.parse_requires_dist(s))).equals(repr(requirements.parse(s)))
+
 def requirements_test_suite(name):
     """Sets up the requirement parsing tests.
 
@@ -426,6 +476,13 @@ def requirements_test_suite(name):
     for i, (req, message) in enumerate(_INVALID_REQUIREMENTS):
         test_name = name + "_invalid_{}".format(i)
         util.helper_target(_invalid_requirement_subject_rule, name = test_name + "_subject", req_str = req)
+        expect_failure_test(test_name, test_name + "_subject", message)
+        invalid_test_names.append(test_name)
+
+    # buildifier: disable=enumerate
+    for i, (req, message) in enumerate(_INVALID_REQUIRES_DIST):
+        test_name = name + "_invalid_requires_dist_{}".format(i)
+        util.helper_target(_invalid_requirement_subject_rule, name = test_name + "_subject", req_str = req, requires_dist = True)
         expect_failure_test(test_name, test_name + "_subject", message)
         invalid_test_names.append(test_name)
 
@@ -443,6 +500,7 @@ def requirements_test_suite(name):
             "test_parse_requirement_marker_str": _test_parse_requirement_marker_str_impl,
             "test_parse_requirement_raw_names": _test_parse_requirement_raw_names_impl,
             "test_requirement_to_string": _test_requirement_to_string_impl,
+            "test_parse_requires_dist": _test_parse_requires_dist_impl,
         },
         extra_tests = invalid_test_names,
     )

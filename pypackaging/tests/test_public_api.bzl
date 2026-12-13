@@ -6,7 +6,7 @@ load(":test_helpers.bzl", "unit_test_suite")
 # The complete public API.
 _PUBLIC_API = {
     "markers": ["evaluate", "evaluate_partial", "format_full_version", "parse", "to_string", "try_parse", "variables"],
-    "requirements": ["parse", "to_string"],
+    "requirements": ["parse", "parse_requires_dist", "to_string"],
     "specifiers": [
         "contains",
         "filter",
@@ -50,6 +50,7 @@ def _test_result_structs_impl(env, _target):
         ("specifiers.parse_set", p.specifiers.parse_set(">=1.0"), ["specs"]),
         ("requirements.parse", p.requirements.parse("foo[x]>=1; os_name == 'nt'"), ["extras", "marker", "marker_str", "name", "raw_extras", "raw_name", "req_str", "specifier", "url"]),
         ("requirements.parse (bare name)", p.requirements.parse("foo"), ["extras", "marker", "marker_str", "name", "raw_extras", "raw_name", "req_str", "specifier", "url"]),
+        ("requirements.parse_requires_dist", p.requirements.parse_requires_dist("foo @ https://x;os_name == 'nt'"), ["extras", "marker", "marker_str", "name", "raw_extras", "raw_name", "req_str", "specifier", "url"]),
         ("utils.parse_wheel_filename", p.utils.parse_wheel_filename("foo-1.0-py3-none-any.whl"), ["build", "name", "tags", "version"]),
         ("utils.parse_sdist_filename", p.utils.parse_sdist_filename("foo-1.0.tar.gz"), ["name", "version"]),
         ("tags.parse_tag", p.tags.parse_tag("py3-none-any")[0], ["abi", "interpreter", "platform"]),
@@ -83,6 +84,7 @@ def _test_keyword_arguments_impl(env, _target):
 
     req = p.requirements.parse(req_str = "foo>=1")
     env.expect.that_str(p.requirements.to_string(req = req)).equals("foo>=1")
+    env.expect.that_str(p.requirements.parse_requires_dist(req_str = "foo @ https://x;os_name == 'nt'").url).equals("https://x")
 
     supported = p.tags.get_supported(version = "312", platforms = ["any"], impl = "cp", abis = ["cp312"])
     tags = p.tags.parse_tag(tag = "py3-none-any", validate_order = False)
@@ -120,6 +122,8 @@ def _test_readme_examples_impl(env, _target):
     env.expect.that_str(req.name).equals("requests")
     env.expect.that_collection(req.extras).contains_exactly(["socks"])
     env.expect.that_str(req.marker_str).equals("python_version >= '3.8'")
+    req = pypackaging.requirements.parse_requires_dist("foo @ https://x/foo.whl;extra == 'bar'")
+    env.expect.that_str(req.url).equals("https://x/foo.whl")
 
     supported = pypackaging.tags.get_supported(
         version = "312",

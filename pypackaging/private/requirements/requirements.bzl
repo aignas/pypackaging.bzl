@@ -13,6 +13,7 @@ load(
     "parse_marker_expression",
     "skip_ws",
     "syntax_error",
+    "try_parse_marker",
 )
 load("//pypackaging/private/specifiers:specifiers.bzl", "match_specifier_token", "try_parse_specifier")
 load("//pypackaging/private/utils:utils.bzl", "utils")
@@ -50,6 +51,16 @@ def _match_identifier(src, n, pos):
             return end
         end -= 1
     return None
+
+def _url_end(src, pos, n):
+    """Returns the end of the URL that starts at `pos`: the next space or tab."""
+    sp = src.find(" ", pos)
+    tb = src.find("\t", pos)
+    if sp == -1:
+        return tb if tb != -1 else n
+    if tb == -1:
+        return sp
+    return sp if sp < tb else tb
 
 def _parse_requirement_marker(ctx, src, n, pos, span_start, expected):
     """requirement_marker = SEMICOLON marker WS?"""
@@ -117,14 +128,7 @@ def _parse(req_str):
     if pos < n and src[pos] == "@":
         pos = skip_ws(src, pos + 1, n)
         url_start = pos
-        sp = src.find(" ", pos)
-        tb = src.find("\t", pos)
-        if sp == -1:
-            end = tb if tb != -1 else n
-        elif tb == -1:
-            end = sp
-        else:
-            end = sp if sp < tb else tb
+        end = _url_end(src, pos, n)
         if end == pos:
             syntax_error(ctx, "Expected URL after @", pos)
         url = src[pos:end]
@@ -279,6 +283,53 @@ def _parse_requirement(req_str):
         req_str = strip_whitespace(req_str),
     )
 
+def _parse_requires_dist(req_str):
+    """Parses a `Requires-Dist` value of wheel or sdist metadata.
+
+    Like `parse`, but also accepts the `name @ url;marker` form, without the
+    whitespace before the `;` that PEP 508 requires. Older tools wrote it to
+    `METADATA` and pip accepts it, so it is still found in published wheels.
+
+    The URL of a PEP 508 requirement ends at the first whitespace, so it may
+    contain `;`. Each `;` in the URL is tried from left to right, and the first
+    one that is followed by a complete marker (until the end of `req_str`)
+    separates the URL and the marker. Every other `;` stays in the URL. If no
+    `;` is followed by a marker, `req_str` is parsed with `parse`.
+
+    The result differs from `parse` only for such URL requirements, which
+    `parse` rejects (`foo @ https://x/foo.whl; os_name == 'nt'`) or reads as a
+    URL without a marker (`foo @ https://x/foo.whl;os_name=='nt'`).
+
+    Args:
+        req_str: The `Requires-Dist` value to parse.
+
+    Returns:
+        The same struct as `parse`, with `req_str` being `req_str` with
+        surrounding whitespace stripped.
+    """
+    at = req_str.find("@")
+    if at == -1 or ";" in req_str[:at]:
+        # Not a URL requirement, or the `@` is in the marker.
+        return _parse_requirement(req_str)
+
+    n = len(req_str)
+    url_start = skip_ws(req_str, at + 1, n)
+    url_end = _url_end(req_str, url_start, n)
+
+    sep = req_str.find(";", url_start, url_end)
+    for _ in range(url_end - url_start):
+        if sep == -1:
+            break
+        marker_str = req_str[sep + 1:]
+        if strip_whitespace(marker_str) and try_parse_marker(marker_str) != None:
+            req = _parse_requirement(req_str[:sep] + " ;" + marker_str)
+            fields = {k: getattr(req, k) for k in dir(req) if k not in ("to_json", "to_proto")}
+            fields["req_str"] = strip_whitespace(req_str)
+            return struct(**fields)
+        sep = req_str.find(";", sep + 1, url_end)
+
+    return _parse_requirement(req_str)
+
 def _specifier_set(specs):
     """Builds a specifier set struct (see `specifiers.parse_set`).
 
@@ -358,5 +409,6 @@ def _requirement_to_string(req):
 
 requirements = struct(
     parse = _parse_requirement,
+    parse_requires_dist = _parse_requires_dist,
     to_string = _requirement_to_string,
 )

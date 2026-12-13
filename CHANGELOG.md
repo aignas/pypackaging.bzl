@@ -12,6 +12,10 @@ While the version is 0.x, breaking changes are released as minor versions.
 
 - `markers.try_parse(marker_str)` returns `None` instead of failing on an
   invalid marker.
+- `requirements.parse_requires_dist(req_str)` parses `Requires-Dist` values of
+  wheel metadata, which may have the `name @ url;marker` form without the
+  space before the `;` that PEP 508 requires. pip accepts it, and
+  `requirements.parse` stays strict.
 
 ## [0.4.1] - 2026-11-23
 

@@ -103,6 +103,11 @@ pypackaging.markers.format_full_version(struct(major = 3, minor = 14, micro = 0,
 # req.marker_str.
 req = pypackaging.requirements.parse("requests[socks]>=2.31; python_version >= '3.8'")
 
+# `Requires-Dist` values of wheel METADATA may omit the space before the `;`
+# of a URL requirement, which PEP 508 and `requirements.parse` require.
+req = pypackaging.requirements.parse_requires_dist("foo @ https://x/foo.whl;extra == 'bar'")
+req.url  # "https://x/foo.whl"
+
 # Compatibility tags (PEP 425): pick the best wheel for a target.
 supported = pypackaging.tags.get_supported(
     version = "312",
@@ -177,6 +182,8 @@ differs in the following ways:
 - **Requirements**: `requirements.parse` normalizes `name` and returns sorted,
   deduplicated, normalized `extras` (with original spellings in `raw_name` and
   `raw_extras`). `specifier` is `None` for URL requirements.
+  `requirements.parse_requires_dist` is not in `packaging`: it also accepts
+  the `name @ url;marker` form of `Requires-Dist` values, like pip.
 - **Tags**: `tags.get_supported` requires `version` (no host interpreter
   fallback) and expands `manylinux*` and `musllinux*` platform tags into their
   full compatibility sequences. `tags.parse_tag` returns a deduplicated list in

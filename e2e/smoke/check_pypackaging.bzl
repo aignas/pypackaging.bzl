@@ -95,6 +95,9 @@ def _check_requirements():
     specs = sorted([(s.operator, s.version) for s in req.specifier.specs])
     _check(specs == [("<", "2"), (">=", "1.0")], "requirement specifiers: {}".format(specs))
     _check(pypackaging.markers.evaluate(req.marker, _LINUX_CP311_ENV), "requirement marker")
+    req = pypackaging.requirements.parse_requires_dist("foo @ https://x/foo.whl;python_version >= '3.8'")
+    _check(req.url == "https://x/foo.whl", "requires_dist url: {}".format(req.url))
+    _check(pypackaging.markers.evaluate(req.marker, _LINUX_CP311_ENV), "requires_dist marker")
 
 def _check_tags():
     tags = pypackaging.tags
