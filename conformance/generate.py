@@ -722,6 +722,7 @@ def range_cases():
                 cls(a.intersection(b)),
                 cls(a.difference(b)),
                 flags,
+                a.relation(b).name,
             )
         )
 
@@ -750,7 +751,7 @@ def range_cases():
                 pair_rows,
                 "(index of RANGE_SPECS, index of RANGE_SPECS, class of the union, class of\n"
                 "# the intersection, class of the difference, T/F for is_subset, is_superset\n"
-                "# and is_disjoint)",
+                "# and is_disjoint, the name of the relation)",
             ),
         ]
     )

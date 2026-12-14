@@ -17,6 +17,7 @@ _PUBLIC_API = {
         "variables",
     ],
     "ranges": [
+        "RangeRelation",
         "complement",
         "contains",
         "difference",
@@ -28,6 +29,7 @@ _PUBLIC_API = {
         "is_empty",
         "is_subset",
         "is_superset",
+        "relation",
         "singleton",
         "union",
     ],
@@ -108,6 +110,7 @@ def _test_keyword_arguments_impl(env, _target):
     env.expect.that_bool(p.ranges.is_superset(version_range = r, other = p.ranges.empty())).equals(True)
     env.expect.that_bool(p.ranges.is_disjoint(version_range = r, other = p.ranges.complement(version_range = r))).equals(True)
     env.expect.that_bool(p.ranges.is_empty(version_range = r)).equals(False)
+    env.expect.that_bool(p.ranges.relation(version_range = r, other = p.ranges.full()) == p.ranges.RangeRelation.SUBSET).equals(True)
     env.expect.that_bool(p.ranges.union(version_range = r, other = p.ranges.complement(version_range = r)) == p.ranges.full()).equals(True)
     env.expect.that_bool(p.ranges.intersection(version_range = r, other = p.ranges.empty()) == p.ranges.empty()).equals(True)
     env.expect.that_bool(p.ranges.difference(version_range = r, other = r) == p.ranges.empty()).equals(True)
@@ -157,6 +160,10 @@ def _test_readme_examples_impl(env, _target):
     env.expect.that_bool(
         ranges.union(supported, pypackaging.specifiers.to_range(pypackaging.specifiers.parse("==3.13.*"))) ==
         pypackaging.specifiers.set_to_range(pypackaging.specifiers.parse_set(">=3.9,<3.14")),
+    ).equals(True)
+    env.expect.that_bool(
+        ranges.relation(supported, pypackaging.specifiers.set_to_range(pypackaging.specifiers.parse_set(">=3.12"))) ==
+        ranges.RangeRelation.OVERLAPPING,
     ).equals(True)
 
     marker = pypackaging.markers.parse("python_version >= '3.8' and sys_platform == 'linux'")

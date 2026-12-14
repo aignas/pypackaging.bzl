@@ -46,6 +46,11 @@ Aligns the library with `pypa/packaging` 26.4.
   them: `empty`, `full`, `singleton`, `union`, `intersection`, `complement`,
   `difference`, `contains`, `filter`, `is_subset`, `is_superset`,
   `is_disjoint` and `is_empty`.
+- `ranges.relation(version_range, other)` returns one of
+  `ranges.RangeRelation`: `EMPTY`, `SUBSET`, `DISJOINT` or `OVERLAPPING`,
+  like `VersionRange.relation()` of `packaging` 26.4, with one pass over the
+  ranges. `is_subset`, `is_superset` and `is_disjoint` use the same pass
+  instead of building the difference or the intersection.
 
 ### Changed
 

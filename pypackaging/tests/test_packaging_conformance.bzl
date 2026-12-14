@@ -239,7 +239,7 @@ def _conformance_ranges(env):
         _check_class(failures, by_range, by_class, "singleton({})".format(v), got, cls)
         _check_class(failures, by_range, by_class, "not singleton({})".format(v), ranges.complement(got), complement_cls)
 
-    for i, j, union_cls, intersection_cls, difference_cls, flags in RANGE_PAIRS:
+    for i, j, union_cls, intersection_cls, difference_cls, flags, relation in RANGE_PAIRS:
         name = "{} and {}".format(RANGE_SPECS[i][0], RANGE_SPECS[j][0])
         left, right = got_ranges[i], got_ranges[j]
         left_want, right_want = rows[i], rows[j]
@@ -259,6 +259,9 @@ def _conformance_ranges(env):
         ]])
         if got_flags != flags:
             failures.append("is_subset, is_superset and is_disjoint of {}: got {}, want {}".format(name, got_flags, flags))
+        got_relation = ranges.relation(left, right)
+        if got_relation != getattr(ranges.RangeRelation, relation):
+            failures.append("relation of {}: got {}, want {}".format(name, got_relation.name, relation))
 
     _expect_no_failures(env, failures)
 

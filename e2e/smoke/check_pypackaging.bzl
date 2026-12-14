@@ -67,6 +67,10 @@ def _check_ranges():
         ranges.union(supported, ranges.complement(supported)) == ranges.full(),
         "a range and its complement cover all versions",
     )
+    _check(
+        ranges.relation(supported, specifiers.set_to_range(specifiers.parse_set(">=1.5"))) == ranges.RangeRelation.OVERLAPPING,
+        "'>=1.0,<2' overlaps '>=1.5'",
+    )
 
 def _check_markers():
     markers = pypackaging.markers

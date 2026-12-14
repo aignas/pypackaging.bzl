@@ -26,6 +26,7 @@ Differences from `packaging.ranges.VersionRange`:
 * `to_specifier_set` is not provided.
 * The operators (`&`, `|`, `~`, `-` and `in`) are the functions
   `intersection`, `union`, `complement`, `difference` and `contains`.
+* The members of `RangeRelation` are structs rather than an enum.
 """
 
 load(
@@ -384,6 +385,58 @@ def _is_empty(version_range):
     """
     return not version_range
 
+def _ends_below(upper, upper_inclusive, lower, lower_inclusive):
+    """Checks if a segment that ends at `upper` is below a `lower` bound."""
+    if upper == None:
+        return False
+    return _is_empty_segment(lower, lower_inclusive, upper, upper_inclusive)
+
+def _relate(version_range, other, only = None):
+    """Returns `(is_subset, is_disjoint)` of two ranges in one pass.
+
+    The segments of both ranges are sorted and there are versions between any
+    two segments of a range, so a segment of `version_range` is a subset of
+    `other` only if a single segment of `other` contains it.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: Another range.
+        only: `"subset"` or `"disjoint"` to stop as soon as that answer is
+            known to be False, None to compute both.
+
+    Returns:
+        A `(is_subset, is_disjoint)` tuple of bools.
+    """
+    subset = True
+    disjoint = True
+    j = 0
+    for lower, lower_inclusive, upper, upper_inclusive in version_range:
+        # Skip the segments of `other` that end below this segment.
+        for _ in range(len(other) - j):
+            o = other[j]
+            if not _ends_below(o[2], o[3], lower, lower_inclusive):
+                break
+            j += 1
+        if j == len(other):
+            return False, disjoint
+
+        o = other[j]
+        if _is_empty_segment(o[0], o[1], upper, upper_inclusive):
+            # `o` starts above this segment.
+            subset = False
+        else:
+            disjoint = False
+            if _is_tighter(o[0], o[1], lower, lower_inclusive, 1):
+                subset = False
+            elif _is_tighter(o[2], o[3], upper, upper_inclusive, -1):
+                subset = False
+
+        if not subset and (only == "subset" or not disjoint):
+            break
+        if not disjoint and only == "disjoint":
+            break
+    return subset, disjoint
+
 def _is_subset(version_range, other):
     """Checks if all the versions of a range are in another range.
 
@@ -394,7 +447,7 @@ def _is_subset(version_range, other):
     Returns:
         True if `version_range` is a subset of `other`, False otherwise.
     """
-    return not _difference(version_range, other)
+    return _relate(version_range, other, only = "subset")[0]
 
 def _is_superset(version_range, other):
     """Checks if a range contains all the versions of another range.
@@ -406,7 +459,7 @@ def _is_superset(version_range, other):
     Returns:
         True if `version_range` is a superset of `other`, False otherwise.
     """
-    return not _difference(other, version_range)
+    return _relate(other, version_range, only = "subset")[0]
 
 def _is_disjoint(version_range, other):
     """Checks if two ranges have no versions in common.
@@ -418,9 +471,52 @@ def _is_disjoint(version_range, other):
     Returns:
         True if the ranges have no versions in common, False otherwise.
     """
-    return not _intersection(version_range, other)
+    return _relate(version_range, other, only = "disjoint")[1]
+
+# The results of `relation`, like `packaging.ranges.RangeRelation`. Structs
+# with the same fields are equal, so compare a result with `==`.
+_RANGE_RELATION = struct(
+    # `version_range` has no versions.
+    EMPTY = struct(name = "EMPTY", is_subset = True, is_disjoint = True),
+    # `version_range` has versions and all of them are in `other`.
+    SUBSET = struct(name = "SUBSET", is_subset = True, is_disjoint = False),
+    # `version_range` has versions and none of them is in `other`.
+    DISJOINT = struct(name = "DISJOINT", is_subset = False, is_disjoint = True),
+    # The ranges share a version and `version_range` has one that `other`
+    # does not.
+    OVERLAPPING = struct(
+        name = "OVERLAPPING",
+        is_subset = False,
+        is_disjoint = False,
+    ),
+)
+
+def _relation(version_range, other):
+    """Returns how a range relates to another one.
+
+    This is `VersionRange.relation()`: one pass over both ranges gives what
+    `is_subset` and `is_disjoint` would.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: Another range.
+
+    Returns:
+        One of the structs of `ranges.RangeRelation`: `EMPTY`, `SUBSET`,
+        `DISJOINT` or `OVERLAPPING`. Each has the `name`, `is_subset` and
+        `is_disjoint` fields.
+    """
+    subset, disjoint = _relate(version_range, other)
+    if subset:
+        if disjoint:
+            return _RANGE_RELATION.EMPTY
+        return _RANGE_RELATION.SUBSET
+    if disjoint:
+        return _RANGE_RELATION.DISJOINT
+    return _RANGE_RELATION.OVERLAPPING
 
 ranges = struct(
+    RangeRelation = _RANGE_RELATION,
     complement = _complement,
     contains = _contains,
     difference = _difference,
@@ -432,6 +528,7 @@ ranges = struct(
     is_empty = _is_empty,
     is_subset = _is_subset,
     is_superset = _is_superset,
+    relation = _relation,
     singleton = _singleton,
     union = _union,
 )

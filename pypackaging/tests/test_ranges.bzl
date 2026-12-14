@@ -166,6 +166,27 @@ def _test_relations_impl(env, _target):
     env.expect.that_bool(ranges.is_empty(_to_range(">=3.13,<3.13"))).equals(True)
     env.expect.that_bool(ranges.is_empty(_to_range("==3.13"))).equals(False)
 
+def _test_relation_impl(env, _target):
+    relation = ranges.RangeRelation
+    for spec, other, want in [
+        (">=1,<3", ">=2,<4", relation.OVERLAPPING),
+        (">=2,<3", ">=1,<4", relation.SUBSET),
+        ("<1", ">=1", relation.DISJOINT),
+        (">=2,<1", ">=1", relation.EMPTY),
+        # A segment that spans the gap between two segments of `other`.
+        (">=1,<4", "!=2.*", relation.OVERLAPPING),
+        ("==1.*", "!=2.*", relation.SUBSET),
+        ("==2.*", "!=2.*", relation.DISJOINT),
+    ]:
+        got = ranges.relation(_to_range(spec), _to_range(other))
+        env.expect.where(spec = spec, other = other).that_str(got.name).equals(want.name)
+        env.expect.where(spec = spec, other = other).that_bool(got.is_subset).equals(
+            ranges.is_subset(_to_range(spec), _to_range(other)),
+        )
+        env.expect.where(spec = spec, other = other).that_bool(got.is_disjoint).equals(
+            ranges.is_disjoint(_to_range(spec), _to_range(other)),
+        )
+
 def _test_combine_impl(env, _target):
     # >=3.9,<3.13 and ==3.10.* or ==3.12.*
     supported = _to_range(">=3.9,<3.13")
@@ -236,6 +257,7 @@ def ranges_test_suite(name):
             "test_ranges_combine": _test_combine_impl,
             "test_ranges_contains": _test_contains_impl,
             "test_ranges_not_ported": _test_not_ported_impl,
+            "test_ranges_relation": _test_relation_impl,
             "test_ranges_relations": _test_relations_impl,
             "test_ranges_single_representation": _test_single_representation_impl,
             "test_ranges_singleton": _test_singleton_impl,

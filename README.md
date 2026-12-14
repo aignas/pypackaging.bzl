@@ -92,6 +92,7 @@ supported = pypackaging.specifiers.set_to_range(pypackaging.specifiers.parse_set
 ranges.contains(supported, "3.13rc1")  # False
 ranges.is_subset(pypackaging.specifiers.to_range(pypackaging.specifiers.parse("==3.10.*")), supported)  # True
 ranges.union(supported, pypackaging.specifiers.to_range(pypackaging.specifiers.parse("==3.13.*"))) == pypackaging.specifiers.set_to_range(pypackaging.specifiers.parse_set(">=3.9,<3.14"))  # True
+ranges.relation(supported, pypackaging.specifiers.set_to_range(pypackaging.specifiers.parse_set(">=3.12"))) == ranges.RangeRelation.OVERLAPPING  # True
 
 # Markers (PEP 508). There is no default environment: supply every variable
 # the marker uses ("extra" defaults to "").

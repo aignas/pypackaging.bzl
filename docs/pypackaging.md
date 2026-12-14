@@ -589,6 +589,37 @@ Checks if a range contains all the versions of another range.
 True if `version_range` is a superset of `other`, False otherwise.
 
 
+<a id="pypackaging.ranges.relation"></a>
+
+## pypackaging.ranges.relation
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.relation(<a href="#pypackaging.ranges.relation-version_range">version_range</a>, <a href="#pypackaging.ranges.relation-other">other</a>)
+</pre>
+
+Returns how a range relates to another one.
+
+This is `VersionRange.relation()`: one pass over both ranges gives what
+`is_subset` and `is_disjoint` would.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.relation-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.relation-other"></a>other |  Another range.   |  none |
+
+**RETURNS**
+
+One of the structs of `ranges.RangeRelation`: `EMPTY`, `SUBSET`,
+  `DISJOINT` or `OVERLAPPING`. Each has the `name`, `is_subset` and
+  `is_disjoint` fields.
+
+
 <a id="pypackaging.ranges.singleton"></a>
 
 ## pypackaging.ranges.singleton
