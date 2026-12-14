@@ -70,6 +70,11 @@ def _trim_release(release):
         return release[:i]
     return release
 
+# The keys of the versions compare like the versions: `(epoch, release,
+# suffix[, local])`, where the release has no trailing zeros and the suffix is
+# `(pre_rank, pre_n, post_rank, post_n, dev_rank, dev_n)`. ranges.bzl builds
+# the bounds of the ranges with `version_key` and `after_post_releases_key`,
+# which depend on this layout, so keep them next to it.
 def _cmpkey(epoch, release, pre, post, dev, local):
     # Strip trailing zeros: 1.0.0 compares equal to 1.
     trimmed = _trim_release(release)
@@ -103,6 +108,47 @@ def _cmpkey(epoch, release, pre, post, dev, local):
     ])
 
     return (epoch, trimmed, suffix, cmp_local)
+
+def version_key(epoch, release, pre = None, post = None, dev = None):
+    """Returns the key of a version without a local segment.
+
+    Internal helper for ranges.bzl; not part of the public API.
+
+    Args:
+        epoch: The epoch.
+        release: The release tuple.
+        pre: The pre-release tuple, e.g. `("rc", 1)`, or None.
+        post: The post-release tuple, e.g. `("post", 1)`, or None.
+        dev: The development release tuple, e.g. `("dev", 1)`, or None.
+
+    Returns:
+        The `key` that `parse` would set for this version.
+    """
+    return _cmpkey(epoch, release, pre, post, dev, None)
+
+# Above the suffix of a final release and of its post-releases, whose post
+# rank is at most 1, and below the next release, whose release tuple is
+# longer or larger.
+_AFTER_POST_RELEASES_SUFFIX = (_PRE_RANK_STABLE, 0, 2)
+
+def after_post_releases_key(epoch, release):
+    """Returns the key between a final release and the release after it.
+
+    Internal helper for ranges.bzl; not part of the public API.
+
+    The key is above the final release `epoch!release`, its post-releases and
+    their local versions, and below every other version above them. No
+    version has this key, and there is no smallest version above it: e.g.
+    `3.13.0.0.1` is below `3.13.0.1`.
+
+    Args:
+        epoch: The epoch.
+        release: The release tuple.
+
+    Returns:
+        A key, comparable with the `key` field of versions.
+    """
+    return (epoch, _trim_release(release), _AFTER_POST_RELEASES_SUFFIX)
 
 _PRE_NORMALIZATION = {
     "alpha": "a",

@@ -9,6 +9,7 @@ load("@pypackaging.bzl", "pypackaging")
 load(":pubgrub.bzl", "solve")
 
 _markers = pypackaging.markers
+_ranges = pypackaging.ranges
 _requirements = pypackaging.requirements
 _specifiers = pypackaging.specifiers
 _tags = pypackaging.tags
@@ -135,6 +136,17 @@ def _resolver_pubgrub():
         fail("unexpected pins: {}".format(pins))
     return pins
 
+# The ranges of the Python versions that a wheel and its dependencies support,
+# and the Python versions that a project targets.
+_RANGE = _specifiers.set_to_range(_SPECIFIER_SET)
+_RANGE_SUPPORTED = _specifiers.set_to_range(_specifiers.parse_set(">=3.9,<3.13"))
+_RANGE_DEPENDENCY = _specifiers.set_to_range(_specifiers.parse_set(">=3.10"))
+_RANGE_OLD = _specifiers.set_to_range(_specifiers.parse_set("<3.10"))
+_PYTHON_VERSIONS = [
+    _version.parse(v)
+    for v in ["3.8.20", "3.9.25", "3.10.19", "3.11.14", "3.12.12", "3.13.11", "3.14.2", "3.15.0a3"]
+]
+
 WORKLOADS = {
     # keep sorted
     "evaluate_long": lambda: _markers.evaluate(_markers.parse(_LONG_MARKER), _ENV),
@@ -156,11 +168,18 @@ WORKLOADS = {
         _PREPARED_ENV,
     ),
     "parse_long": lambda: _markers.parse(_LONG_MARKER),
+    "ranges_combine": lambda: _ranges.union(
+        _ranges.intersection(_RANGE_SUPPORTED, _RANGE_DEPENDENCY),
+        _ranges.complement(_RANGE_OLD),
+    ),
+    "ranges_contains": lambda: [_ranges.contains(_RANGE, v) for v in _PYTHON_VERSIONS],
+    "ranges_is_subset": lambda: _ranges.is_subset(_RANGE_SUPPORTED, _RANGE),
     "requirement_parse": lambda: _requirements.parse("requests[socks]>=2.31,<3; python_version >= '3.8'"),
     "resolver_loop": _resolver_loop,
     "resolver_pubgrub": _resolver_pubgrub,
     "specifier_set_contains": lambda: _specifiers.set_contains(_SPECIFIER_SET, _V_3_11_4),
     "specifier_set_parse": lambda: _specifiers.parse_set(">=3.8,!=3.9.*,<4"),
+    "specifier_set_to_range": lambda: _specifiers.set_to_range(_SPECIFIER_SET),
     "tags_get_supported": lambda: _tags.get_supported(
         version = "312",
         platforms = ["manylinux_2_28_x86_64"],

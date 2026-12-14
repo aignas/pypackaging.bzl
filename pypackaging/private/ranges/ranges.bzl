@@ -1,0 +1,437 @@
+"""Sets of PEP 440 versions.
+
+Derived from pypa/packaging: packaging/ranges.py (Apache 2.0 / BSD).
+Baseline: pypa/packaging 26.4
+
+A version range is the set of versions that a specifier or a specifier set
+matches, see `specifiers.to_range` and `specifiers.set_to_range`, and the
+functions below combine and compare them like the methods of
+`packaging.ranges.VersionRange`.
+
+Differences from `packaging.ranges.VersionRange`:
+
+* A range is an immutable and hashable tuple, so ranges can be compared with
+  `==` and used as dict keys. Each set of versions has a single
+  representation, so two ranges are equal if and only if they contain the
+  same versions. Treat the tuple as opaque, its layout can change.
+* Ranges contain pre-releases, like `SpecifierSet.to_range()` of a set
+  constructed with `prereleases=True`, which is how the environment markers
+  compare versions. There is no pre-release policy: `contains` and `filter`
+  have no `prereleases` argument, and the set operations do not track the
+  pre-releases that a specifier opts into.
+* Only versions are in a range: `full()` is `VersionRange.full(
+  admit_arbitrary=False)`, and strings that are not valid versions are not
+  in any range. `specifiers.to_range` returns `None` for `===`, which
+  compares strings rather than versions.
+* `to_specifier_set` is not provided.
+* The operators (`&`, `|`, `~`, `-` and `in`) are the functions
+  `intersection`, `union`, `complement`, `difference` and `contains`.
+"""
+
+load(
+    "//pypackaging/private/version:version.bzl",
+    "after_post_releases_key",
+    "try_parse_version",
+    "version_key",
+)
+
+visibility(["//", "//pypackaging/..."])
+
+# A range is a sorted tuple of disjoint segments, each a `(lower,
+# lower_inclusive, upper, upper_inclusive)` tuple, where `None` means
+# unbounded and the bounds are version keys (see `_cmpkey` in version.bzl).
+#
+# Each set of versions has a single representation, so that ranges can be
+# compared with `==`, because:
+#
+# * A bound is the key of a version, except for the upper end of `<=V` and
+#   similar, which is the smallest version above `V` and its local versions,
+#   and the lower end of `>V`, which is the smallest version above the
+#   post-releases of `V` too, see `_after_local_versions` and `_greater`.
+#   Only the lower end of `>V` for a final release `V` has no smallest
+#   version above it, so it is a key that no version has (see
+#   `after_post_releases_key`), and it is inclusive as a lower bound and
+#   exclusive as an upper bound.
+# * No version is just below or just above another one, because there is
+#   always a local version in between, so different bounds always have
+#   versions between them.
+# * An inclusive lower bound at the smallest version, `0.dev0`, is `None`,
+#   and a segment that ends before it is dropped, see `_segment`.
+# * The segments that touch each other are merged, see `_union`.
+#
+# This is how `packaging.ranges.VersionRange` keeps a single representation
+# too, but it uses the bounds between the versions instead of the smallest
+# versions above them.
+
+_EMPTY = ()
+_FULL = ((None, False, None, False),)
+
+# The key of `0.dev0`, the smallest version.
+_MIN_KEY = version_key(0, (0,), dev = ("dev", 0))
+
+def _segment(lower, lower_inclusive, upper, upper_inclusive):
+    """Returns the range of a single segment."""
+    if lower == _MIN_KEY and lower_inclusive:
+        lower, lower_inclusive = None, False
+    if upper == _MIN_KEY and not upper_inclusive:
+        return _EMPTY
+    return ((lower, lower_inclusive, upper, upper_inclusive),)
+
+def _dev0(epoch, release):
+    """Returns the key of `release.dev0`, the smallest version of a release."""
+    return version_key(epoch, release, dev = ("dev", 0))
+
+def _after_local_versions(v):
+    """Returns the key of the smallest version above `v` and its local versions.
+
+    Args:
+        v: A version without a local segment.
+
+    Returns:
+        The key of `v.dev(N+1)` if `v` is a development release, otherwise of
+        the `.dev0` of the post-release after `v`.
+    """
+    if v.dev != None:
+        return version_key(v.epoch, v.release, v.pre, v.post, ("dev", v.dev[1] + 1))
+    post = 0 if v.post == None else v.post[1] + 1
+    return version_key(v.epoch, v.release, v.pre, ("post", post), ("dev", 0))
+
+def _greater(v):
+    """Returns the lower bound of `>v`, which is inclusive.
+
+    Args:
+        v: A version without a local segment.
+
+    Returns:
+        The smallest version above `v`, its local versions and, unless `v` is
+        a post- or a development release, its post-releases.
+    """
+    if v.dev != None or v.post != None:
+        return _after_local_versions(v)
+    if v.pre != None:
+        return version_key(v.epoch, v.release, (v.pre[0], v.pre[1] + 1), None, ("dev", 0))
+    return after_post_releases_key(v.epoch, v.release)
+
+def _less(v):
+    """Returns the upper bound of `<v`, which is exclusive.
+
+    Args:
+        v: A version without a local segment.
+
+    Returns:
+        `v` if it is a pre-release, otherwise the smallest pre-release of `v`.
+    """
+    if v.is_prerelease:
+        return v.key
+    return version_key(v.epoch, v.release, None, v.post, ("dev", 0))
+
+def specifier_range(operator, v, wildcard):
+    """Returns the range of a valid specifier.
+
+    Internal helper for `specifiers.to_range`; not part of the public API.
+
+    Args:
+        operator: The operator of the specifier, other than `===`.
+        v: The parsed version of the specifier, without the `.*` suffix.
+        wildcard: Whether the version of the specifier ends with `.*`.
+
+    Returns:
+        The range of the specifier.
+    """
+    if operator == ">=":
+        return _segment(v.key, True, None, False)
+    if operator == "<":
+        return _segment(None, False, _less(v), False)
+    if operator == "<=":
+        return _segment(None, False, _after_local_versions(v), False)
+    if operator == ">":
+        return _segment(_greater(v), True, None, False)
+    if operator == "~=":
+        prefix = v.release[:-1]
+        upper = _dev0(v.epoch, prefix[:-1] + (prefix[-1] + 1,))
+        return _segment(v.key, True, upper, False)
+
+    if wildcard:
+        lower = _dev0(v.epoch, v.release)
+        upper = _dev0(v.epoch, v.release[:-1] + (v.release[-1] + 1,))
+        equal = _segment(lower, True, upper, False)
+    elif v.local != None:
+        equal = _segment(v.key, True, v.key, True)
+    else:
+        equal = _segment(v.key, True, _after_local_versions(v), False)
+    if operator == "==":
+        return equal
+    if operator == "!=":
+        return _complement(equal)
+    fail("Invalid specifier: unknown operator {}".format(operator))
+
+def _coerce(version):
+    """Returns the parsed version, or None if it is an invalid string."""
+    if type(version) == "string":
+        return try_parse_version(version)
+    if type(version) != "struct":
+        fail("version must be a string or a struct returned by version.parse, got {}: {}".format(type(version), repr(version)))
+    return version
+
+def _empty():
+    """Returns the range that contains no versions.
+
+    Returns:
+        The empty range.
+    """
+    return _EMPTY
+
+def _full():
+    """Returns the range that contains every version.
+
+    Unlike `packaging.ranges.VersionRange.full()`, it does not contain the
+    strings that are not valid versions.
+
+    Returns:
+        The full range.
+    """
+    return _FULL
+
+def _singleton(version):
+    """Returns the range that contains only one version.
+
+    Unlike the range of `==version`, it does not contain the local versions
+    of `version`.
+
+    Args:
+        version: A version string or a struct returned by `version.parse`.
+
+    Returns:
+        The range of `version`.
+    """
+    v = _coerce(version)
+    if v == None:
+        fail("Invalid version: {}".format(version))
+    return _segment(v.key, True, v.key, True)
+
+def _lower_key(segment):
+    """Returns the key to sort the segments by their lower bounds."""
+    if segment[0] == None:
+        return (0,)
+    return (1, segment[0], 0 if segment[1] else 1)
+
+def _is_tighter(bound, inclusive, other, other_inclusive, direction):
+    """Checks if a bound allows fewer versions than another one.
+
+    Args:
+        bound: The key of the bound, `None` if unbounded.
+        inclusive: Whether the bound is inclusive.
+        other: The key of the other bound of the same side.
+        other_inclusive: Whether the other bound is inclusive.
+        direction: `1` for the lower bounds and `-1` for the upper bounds.
+
+    Returns:
+        True if `bound` is tighter than `other`.
+    """
+    if bound == None:
+        return False
+    if other == None:
+        return True
+    if bound == other:
+        return other_inclusive and not inclusive
+    if direction > 0:
+        return bound > other
+    return bound < other
+
+def _has_gap(upper, upper_inclusive, lower, lower_inclusive):
+    """Checks if there are versions between an upper and a lower bound."""
+    if upper == None or lower == None:
+        return False
+    if lower == upper:
+        return not (upper_inclusive or lower_inclusive)
+    return lower > upper
+
+def _is_empty_segment(lower, lower_inclusive, upper, upper_inclusive):
+    """Checks if there are no versions between a lower and an upper bound."""
+    if lower == None or upper == None:
+        return False
+    if lower == upper:
+        return not (lower_inclusive and upper_inclusive)
+    return lower > upper
+
+def _union(version_range, other):
+    """Returns the versions that are in either of two ranges.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: Another range.
+
+    Returns:
+        The union of the ranges.
+    """
+    result = []
+    for segment in sorted(version_range + other, key = _lower_key):
+        if result:
+            last = result[-1]
+            if not _has_gap(last[2], last[3], segment[0], segment[1]):
+                if _is_tighter(last[2], last[3], segment[2], segment[3], -1):
+                    result[-1] = last[:2] + segment[2:]
+                continue
+        result.append(segment)
+    return tuple(result)
+
+def _intersection(version_range, other):
+    """Returns the versions that are in both of two ranges.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: Another range.
+
+    Returns:
+        The intersection of the ranges.
+    """
+    result = []
+    for segment in version_range:
+        for lower, lower_inclusive, upper, upper_inclusive in other:
+            if _is_tighter(segment[0], segment[1], lower, lower_inclusive, 1):
+                lower, lower_inclusive = segment[0], segment[1]
+            if _is_tighter(segment[2], segment[3], upper, upper_inclusive, -1):
+                upper, upper_inclusive = segment[2], segment[3]
+            if not _is_empty_segment(lower, lower_inclusive, upper, upper_inclusive):
+                result.append((lower, lower_inclusive, upper, upper_inclusive))
+    return tuple(result)
+
+def _complement(version_range):
+    """Returns the versions that are not in a range.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+
+    Returns:
+        The complement of the range.
+    """
+    result = []
+    lower, lower_inclusive = None, False
+    for segment in version_range:
+        if segment[0] != None:
+            result.append((lower, lower_inclusive, segment[0], not segment[1]))
+        if segment[2] == None:
+            return tuple(result)
+        lower, lower_inclusive = segment[2], not segment[3]
+    result.append((lower, lower_inclusive, None, False))
+    return tuple(result)
+
+def _difference(version_range, other):
+    """Returns the versions that are in a range but not in another one.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: The range of the versions to remove.
+
+    Returns:
+        The difference of the ranges.
+    """
+    return _intersection(version_range, _complement(other))
+
+def _contains_key(version_range, key):
+    for lower, lower_inclusive, upper, upper_inclusive in version_range:
+        if lower != None and (key < lower or (key == lower and not lower_inclusive)):
+            # Below this segment, so below all the following ones.
+            return False
+        if upper == None or key < upper or (key == upper and upper_inclusive):
+            return True
+    return False
+
+def _contains(version_range, version):
+    """Checks if a version is in a range.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        version: The version to check: a string or a struct returned by
+            `version.parse`. A string that is not a valid PEP 440 version is
+            in no range.
+
+    Returns:
+        True if the range contains the version, False otherwise.
+    """
+    v = _coerce(version)
+    if v == None:
+        return False
+    return _contains_key(version_range, v.key)
+
+def _filter(version_range, versions):
+    """Returns the versions that are in a range.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        versions: A list of version strings or structs returned by
+            `version.parse`. The strings that are not valid PEP 440 versions
+            are dropped.
+
+    Returns:
+        The items of `versions` that are in the range, in order.
+    """
+    result = []
+    for version in versions:
+        v = _coerce(version)
+        if v != None and _contains_key(version_range, v.key):
+            result.append(version)
+    return result
+
+def _is_empty(version_range):
+    """Checks if a range contains no versions.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+
+    Returns:
+        True if the range is empty, False otherwise.
+    """
+    return not version_range
+
+def _is_subset(version_range, other):
+    """Checks if all the versions of a range are in another range.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: Another range.
+
+    Returns:
+        True if `version_range` is a subset of `other`, False otherwise.
+    """
+    return not _difference(version_range, other)
+
+def _is_superset(version_range, other):
+    """Checks if a range contains all the versions of another range.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: Another range.
+
+    Returns:
+        True if `version_range` is a superset of `other`, False otherwise.
+    """
+    return not _difference(other, version_range)
+
+def _is_disjoint(version_range, other):
+    """Checks if two ranges have no versions in common.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        other: Another range.
+
+    Returns:
+        True if the ranges have no versions in common, False otherwise.
+    """
+    return not _intersection(version_range, other)
+
+ranges = struct(
+    complement = _complement,
+    contains = _contains,
+    difference = _difference,
+    empty = _empty,
+    filter = _filter,
+    full = _full,
+    intersection = _intersection,
+    is_disjoint = _is_disjoint,
+    is_empty = _is_empty,
+    is_subset = _is_subset,
+    is_superset = _is_superset,
+    singleton = _singleton,
+    union = _union,
+)

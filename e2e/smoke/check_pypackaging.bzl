@@ -49,6 +49,25 @@ def _check_specifiers():
     _check(not specifiers.set_contains(specifiers.parse_set("~=1.4"), "2.0"), "'2.0' not in '~=1.4'")
     _check(specifiers.set_contains(specifiers.parse_set("==1.*"), "1.3"), "'1.3' in '==1.*'")
 
+def _check_ranges():
+    ranges = pypackaging.ranges
+    specifiers = pypackaging.specifiers
+    supported = specifiers.set_to_range(specifiers.parse_set(">=1.0,<2"))
+    _check(ranges.contains(supported, "1.5"), "'1.5' in range of '>=1.0,<2'")
+    _check(not ranges.contains(supported, "2.0rc1"), "'2.0rc1' not in range of '>=1.0,<2'")
+    _check(
+        ranges.is_subset(specifiers.to_range(specifiers.parse("==1.4.*")), supported),
+        "'==1.4.*' is a subset of '>=1.0,<2'",
+    )
+    _check(
+        specifiers.set_to_range(specifiers.parse_set("<1")) == specifiers.set_to_range(specifiers.parse_set("==0.*")),
+        "'<1' and '==0.*' have the same range",
+    )
+    _check(
+        ranges.union(supported, ranges.complement(supported)) == ranges.full(),
+        "a range and its complement cover all versions",
+    )
+
 def _check_markers():
     markers = pypackaging.markers
     parsed = markers.parse("python_version >= '3.8' and (sys_platform == 'linux' or os_name == 'nt')")
@@ -145,6 +164,7 @@ def _check_utils():
 def _smoke_test_impl(ctx):
     _check_version()
     _check_specifiers()
+    _check_ranges()
     _check_markers()
     _check_requirements()
     _check_tags()

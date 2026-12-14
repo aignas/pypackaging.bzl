@@ -326,6 +326,322 @@ The complete sorted tuple of canonical marker variable names is exported as
 A sorted list of unique canonical marker variable names (strings).
 
 
+<a id="pypackaging.ranges.complement"></a>
+
+## pypackaging.ranges.complement
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.complement(<a href="#pypackaging.ranges.complement-version_range">version_range</a>)
+</pre>
+
+Returns the versions that are not in a range.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.complement-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+
+**RETURNS**
+
+The complement of the range.
+
+
+<a id="pypackaging.ranges.contains"></a>
+
+## pypackaging.ranges.contains
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.contains(<a href="#pypackaging.ranges.contains-version_range">version_range</a>, <a href="#pypackaging.ranges.contains-version">version</a>)
+</pre>
+
+Checks if a version is in a range.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.contains-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.contains-version"></a>version |  The version to check: a string or a struct returned by `version.parse`. A string that is not a valid PEP 440 version is in no range.   |  none |
+
+**RETURNS**
+
+True if the range contains the version, False otherwise.
+
+
+<a id="pypackaging.ranges.difference"></a>
+
+## pypackaging.ranges.difference
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.difference(<a href="#pypackaging.ranges.difference-version_range">version_range</a>, <a href="#pypackaging.ranges.difference-other">other</a>)
+</pre>
+
+Returns the versions that are in a range but not in another one.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.difference-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.difference-other"></a>other |  The range of the versions to remove.   |  none |
+
+**RETURNS**
+
+The difference of the ranges.
+
+
+<a id="pypackaging.ranges.empty"></a>
+
+## pypackaging.ranges.empty
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.empty()
+</pre>
+
+Returns the range that contains no versions.
+
+
+**RETURNS**
+
+The empty range.
+
+
+<a id="pypackaging.ranges.filter"></a>
+
+## pypackaging.ranges.filter
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.filter(<a href="#pypackaging.ranges.filter-version_range">version_range</a>, <a href="#pypackaging.ranges.filter-versions">versions</a>)
+</pre>
+
+Returns the versions that are in a range.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.filter-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.filter-versions"></a>versions |  A list of version strings or structs returned by `version.parse`. The strings that are not valid PEP 440 versions are dropped.   |  none |
+
+**RETURNS**
+
+The items of `versions` that are in the range, in order.
+
+
+<a id="pypackaging.ranges.full"></a>
+
+## pypackaging.ranges.full
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.full()
+</pre>
+
+Returns the range that contains every version.
+
+Unlike `packaging.ranges.VersionRange.full()`, it does not contain the
+strings that are not valid versions.
+
+
+
+**RETURNS**
+
+The full range.
+
+
+<a id="pypackaging.ranges.intersection"></a>
+
+## pypackaging.ranges.intersection
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.intersection(<a href="#pypackaging.ranges.intersection-version_range">version_range</a>, <a href="#pypackaging.ranges.intersection-other">other</a>)
+</pre>
+
+Returns the versions that are in both of two ranges.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.intersection-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.intersection-other"></a>other |  Another range.   |  none |
+
+**RETURNS**
+
+The intersection of the ranges.
+
+
+<a id="pypackaging.ranges.is_disjoint"></a>
+
+## pypackaging.ranges.is_disjoint
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.is_disjoint(<a href="#pypackaging.ranges.is_disjoint-version_range">version_range</a>, <a href="#pypackaging.ranges.is_disjoint-other">other</a>)
+</pre>
+
+Checks if two ranges have no versions in common.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.is_disjoint-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.is_disjoint-other"></a>other |  Another range.   |  none |
+
+**RETURNS**
+
+True if the ranges have no versions in common, False otherwise.
+
+
+<a id="pypackaging.ranges.is_empty"></a>
+
+## pypackaging.ranges.is_empty
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.is_empty(<a href="#pypackaging.ranges.is_empty-version_range">version_range</a>)
+</pre>
+
+Checks if a range contains no versions.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.is_empty-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+
+**RETURNS**
+
+True if the range is empty, False otherwise.
+
+
+<a id="pypackaging.ranges.is_subset"></a>
+
+## pypackaging.ranges.is_subset
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.is_subset(<a href="#pypackaging.ranges.is_subset-version_range">version_range</a>, <a href="#pypackaging.ranges.is_subset-other">other</a>)
+</pre>
+
+Checks if all the versions of a range are in another range.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.is_subset-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.is_subset-other"></a>other |  Another range.   |  none |
+
+**RETURNS**
+
+True if `version_range` is a subset of `other`, False otherwise.
+
+
+<a id="pypackaging.ranges.is_superset"></a>
+
+## pypackaging.ranges.is_superset
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.is_superset(<a href="#pypackaging.ranges.is_superset-version_range">version_range</a>, <a href="#pypackaging.ranges.is_superset-other">other</a>)
+</pre>
+
+Checks if a range contains all the versions of another range.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.is_superset-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.is_superset-other"></a>other |  Another range.   |  none |
+
+**RETURNS**
+
+True if `version_range` is a superset of `other`, False otherwise.
+
+
+<a id="pypackaging.ranges.singleton"></a>
+
+## pypackaging.ranges.singleton
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.singleton(<a href="#pypackaging.ranges.singleton-version">version</a>)
+</pre>
+
+Returns the range that contains only one version.
+
+Unlike the range of `==version`, it does not contain the local versions
+of `version`.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.singleton-version"></a>version |  A version string or a struct returned by `version.parse`.   |  none |
+
+**RETURNS**
+
+The range of `version`.
+
+
+<a id="pypackaging.ranges.union"></a>
+
+## pypackaging.ranges.union
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.union(<a href="#pypackaging.ranges.union-version_range">version_range</a>, <a href="#pypackaging.ranges.union-other">other</a>)
+</pre>
+
+Returns the versions that are in either of two ranges.
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.union-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.union-other"></a>other |  Another range.   |  none |
+
+**RETURNS**
+
+The union of the ranges.
+
+
 <a id="pypackaging.requirements.parse"></a>
 
 ## pypackaging.requirements.parse
@@ -649,6 +965,68 @@ pre-releases (see `prereleases`), otherwise None.
 **RETURNS**
 
 True or None.
+
+
+<a id="pypackaging.specifiers.set_to_range"></a>
+
+## pypackaging.specifiers.set_to_range
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.specifiers.set_to_range(<a href="#pypackaging.specifiers.set_to_range-spec_set">spec_set</a>)
+</pre>
+
+Returns the set of versions that a specifier set matches.
+
+This is `SpecifierSet.to_range()` of upstream with `prereleases=True`:
+the intersection of the ranges of the specifiers (see `to_range`), and
+the full range for an empty set.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.specifiers.set_to_range-spec_set"></a>spec_set |  The specifier set struct (see `parse_set`).   |  none |
+
+**RETURNS**
+
+The range, or None if the set has a `===` specifier, which compares
+  strings rather than versions.
+
+
+<a id="pypackaging.specifiers.to_range"></a>
+
+## pypackaging.specifiers.to_range
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.specifiers.to_range(<a href="#pypackaging.specifiers.to_range-spec">spec</a>)
+</pre>
+
+Returns the set of versions that a specifier matches.
+
+This is `Specifier.to_range()` of upstream with `prereleases=True`: the
+range contains a version if and only if `contains(spec, version,
+prereleases = True)` is True, which is how environment markers compare
+versions. See the `ranges` module for the functions that combine and
+compare ranges.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.specifiers.to_range-spec"></a>spec |  The specifier struct (see `parse`).   |  none |
+
+**RETURNS**
+
+The range, or None for `===`, which compares strings rather than
+  versions.
 
 
 <a id="pypackaging.tags.get_supported"></a>

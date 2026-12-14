@@ -112,11 +112,15 @@ The time is of Bazel 8.5.0 on a laptop, only the ratios are meaningful.
 | `evaluate_version_parsed`    |   120 |      20.6 |
 | `evaluate_version_prepared`  |    98 |      16.3 |
 | `parse_long`                 |  1363 |     215.6 |
+| `ranges_combine`             |    55 |       TBD |
+| `ranges_contains`            |   109 |       TBD |
+| `ranges_is_subset`           |    74 |       TBD |
 | `requirement_parse`          |   367 |      68.4 |
 | `resolver_loop`              |  6651 |    1276.2 |
 | `resolver_pubgrub`           | 22729 |    3575.5 |
 | `specifier_set_contains`     |    66 |      11.7 |
 | `specifier_set_parse`        |   146 |      26.2 |
+| `specifier_set_to_range`     |   214 |       TBD |
 | `tags_get_supported`         |  1227 |     186.0 |
 | `version_is_compatible`      |    29 |       6.3 |
 | `version_is_eq_prefix`       |    24 |       5.7 |
