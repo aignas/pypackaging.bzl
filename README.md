@@ -116,6 +116,7 @@ pypackaging.markers.format_full_version(struct(major = 3, minor = 14, micro = 0,
 # Requirements: req.name, req.extras, req.specifier, req.url, req.marker,
 # req.marker_str.
 req = pypackaging.requirements.parse("requests[socks]>=2.31; python_version >= '3.8'")
+pypackaging.requirements.to_string(pypackaging.requirements.replace(req, specifier = "<3"))  # 'requests[socks]<3; python_version >= "3.8"'
 
 # Compatibility tags (PEP 425): pick the best wheel for a target.
 supported = pypackaging.tags.get_supported(

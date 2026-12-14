@@ -795,6 +795,42 @@ A struct with fields:
     req_str: The input string with surrounding whitespace stripped.
 
 
+<a id="pypackaging.requirements.replace"></a>
+
+## pypackaging.requirements.replace
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.requirements.replace(<a href="#pypackaging.requirements.replace-req">req</a>, <a href="#pypackaging.requirements.replace-name">name</a>, <a href="#pypackaging.requirements.replace-url">url</a>, <a href="#pypackaging.requirements.replace-extras">extras</a>, <a href="#pypackaging.requirements.replace-specifier">specifier</a>, <a href="#pypackaging.requirements.replace-marker">marker</a>)
+</pre>
+
+Returns a requirement with the given fields replaced.
+
+This is `Requirement.__replace__` of `packaging` 26.4: the fields are
+combined into a requirement string, which is parsed again, so the result
+is validated and normalized like `parse` does. A field that parses as more
+than itself, e.g. `name = "foo[bar]"`, fails instead of changing the
+other fields.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.requirements.replace-req"></a>req |  A requirement struct returned by `parse`.   |  none |
+| <a id="pypackaging.requirements.replace-name"></a>name |  The new project name.   |  `struct(_pypackaging_unset = True)` |
+| <a id="pypackaging.requirements.replace-url"></a>url |  The new URL, or None (or "") to remove it.   |  `struct(_pypackaging_unset = True)` |
+| <a id="pypackaging.requirements.replace-extras"></a>extras |  The new list of extra names.   |  `struct(_pypackaging_unset = True)` |
+| <a id="pypackaging.requirements.replace-specifier"></a>specifier |  The new specifier set: a struct returned by `specifiers.parse_set`, or what `specifiers.parse_set` accepts.   |  `struct(_pypackaging_unset = True)` |
+| <a id="pypackaging.requirements.replace-marker"></a>marker |  The new marker: a tree returned by `markers.parse`, a marker string, or None to remove it.   |  `struct(_pypackaging_unset = True)` |
+
+**RETURNS**
+
+A new requirement struct, see `parse`.
+
+
 <a id="pypackaging.requirements.to_string"></a>
 
 ## pypackaging.requirements.to_string

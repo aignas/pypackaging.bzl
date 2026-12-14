@@ -63,6 +63,9 @@ Aligns the library with `pypa/packaging` 26.4.
 - `specifiers.replace(spec, operator, version)` returns a specifier with the
   given parts replaced, like `Specifier.__replace__` of `packaging` 26.4
   (`pypa/packaging#1377`).
+- `requirements.replace(req, name, url, extras, specifier, marker)` returns a
+  requirement with the given fields replaced and parsed again, like
+  `Requirement.__replace__` of `packaging` 26.4 (`pypa/packaging#1377`).
 
 ### Changed
 

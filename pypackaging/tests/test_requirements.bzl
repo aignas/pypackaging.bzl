@@ -13,12 +13,15 @@ load("//pypackaging/private/utils:utils.bzl", "utils")
 load(":test_helpers.bzl", "expect_failure_test", "unit_test_suite")
 
 def _invalid_requirement_subject_rule_impl(ctx):
-    requirements.parse(ctx.attr.req_str)
+    req = requirements.parse(ctx.attr.req_str)
+    if ctx.attr.replace_name:
+        requirements.replace(req, name = ctx.attr.replace_name, extras = [])
     return []
 
 _invalid_requirement_subject_rule = rule(
     implementation = _invalid_requirement_subject_rule_impl,
     attrs = {
+        "replace_name": attr.string(),
         "req_str": attr.string(mandatory = True),
     },
 )
@@ -410,6 +413,38 @@ def _test_parse_requirement_marker_str_impl(env, _target):
     for s, expected in cases:
         env.expect.where(req = s).that_str(requirements.parse(s).marker_str).equals(expected)
 
+def _test_requirement_replace_impl(env, _target):
+    # Expected values are `str(Requirement(...).__replace__(...))` (26.4).
+    req = requirements.parse("requests[security]>=2.0; python_version >= '3'")
+    cases = [
+        ({}, "requests[security]>=2.0; python_version >= \"3\""),
+        ({"name": "Flask"}, "Flask[security]>=2.0; python_version >= \"3\""),
+        ({"extras": ["b", "a", "a"]}, "requests[a,b]>=2.0; python_version >= \"3\""),
+        ({"specifier": "<3"}, "requests[security]<3; python_version >= \"3\""),
+        ({"specifier": ["<3", ">=1"]}, "requests[security]<3,>=1; python_version >= \"3\""),
+        ({"marker": None}, "requests[security]>=2.0"),
+        ({"marker": "os_name == 'nt'"}, "requests[security]>=2.0; os_name == \"nt\""),
+        (
+            {"url": "https://x", "specifier": ""},
+            "requests[security] @ https://x ; python_version >= \"3\"",
+        ),
+    ]
+    for kwargs, expected in cases:
+        got = requirements.replace(req, **kwargs)
+        env.expect.where(kwargs = kwargs).that_str(
+            requirements.to_string(got),
+        ).equals(expected)
+
+    # The result is parsed again, so the fields are normalized.
+    got = requirements.replace(req, name = "Foo_Bar", extras = ["X_y"])
+    env.expect.that_str(got.name).equals("foo-bar")
+    env.expect.that_collection(got.extras).contains_exactly(["x-y"])
+
+    # Removing the URL.
+    url_req = requirements.parse("foo @ https://x")
+    got = requirements.replace(url_req, url = "", specifier = ">=1")
+    env.expect.that_str(requirements.to_string(got)).equals("foo>=1")
+
 def _test_requirement_to_string_impl(env, _target):
     # Expected values are `str(packaging.requirements.Requirement(...))` (26.4).
     cases = [
@@ -446,6 +481,21 @@ def requirements_test_suite(name):
         expect_failure_test(test_name, test_name + "_subject", message)
         invalid_test_names.append(test_name)
 
+    # A replaced field must not parse as more than itself (packaging 26.4).
+    test_name = name + "_replace_round_trip"
+    util.helper_target(
+        _invalid_requirement_subject_rule,
+        name = test_name + "_subject",
+        req_str = "foo>=1",
+        replace_name = "foo[bar]",
+    )
+    expect_failure_test(
+        test_name,
+        test_name + "_subject",
+        "Invalid requirement: Replacement fields do not round-trip: foo[bar]>=1",
+    )
+    invalid_test_names.append(test_name)
+
     unit_test_suite(
         name = name,
         tests = {
@@ -459,6 +509,7 @@ def requirements_test_suite(name):
             "test_parse_requirement_specifier_tokens": _test_parse_requirement_specifier_tokens_impl,
             "test_parse_requirement_marker_str": _test_parse_requirement_marker_str_impl,
             "test_parse_requirement_raw_names": _test_parse_requirement_raw_names_impl,
+            "test_requirement_replace": _test_requirement_replace_impl,
             "test_requirement_to_string": _test_requirement_to_string_impl,
         },
         extra_tests = invalid_test_names,

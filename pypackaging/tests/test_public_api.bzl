@@ -35,7 +35,7 @@ _PUBLIC_API = {
         "snap_bounds",
         "union",
     ],
-    "requirements": ["parse", "to_string"],
+    "requirements": ["parse", "replace", "to_string"],
     "specifiers": [
         "contains",
         "filter",
@@ -134,6 +134,8 @@ def _test_keyword_arguments_impl(env, _target):
 
     req = p.requirements.parse(req_str = "foo>=1")
     env.expect.that_str(p.requirements.to_string(req = req)).equals("foo>=1")
+    replaced = p.requirements.replace(req = req, name = "bar", url = None, extras = [], specifier = "<2", marker = None)
+    env.expect.that_str(p.requirements.to_string(req = replaced)).equals("bar<2")
 
     supported = p.tags.get_supported(version = "312", platforms = ["any"], impl = "cp", abis = ["cp312"])
     tags = p.tags.parse_tag(tag = "py3-none-any", validate_order = False)
@@ -193,6 +195,9 @@ def _test_readme_examples_impl(env, _target):
     env.expect.that_str(req.name).equals("requests")
     env.expect.that_collection(req.extras).contains_exactly(["socks"])
     env.expect.that_str(req.marker_str).equals("python_version >= '3.8'")
+    env.expect.that_str(
+        pypackaging.requirements.to_string(pypackaging.requirements.replace(req, specifier = "<3")),
+    ).equals('requests[socks]<3; python_version >= "3.8"')
 
     supported = pypackaging.tags.get_supported(
         version = "312",

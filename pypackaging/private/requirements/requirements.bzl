@@ -14,7 +14,12 @@ load(
     "skip_ws",
     "syntax_error",
 )
-load("//pypackaging/private/specifiers:specifiers.bzl", "match_specifier_token", "try_parse_specifier")
+load(
+    "//pypackaging/private/specifiers:specifiers.bzl",
+    "match_specifier_token",
+    "parse_specifier_set",
+    "try_parse_specifier",
+)
 load("//pypackaging/private/utils:utils.bzl", "utils")
 load(
     "//pypackaging/private/version:version.bzl",
@@ -407,7 +412,72 @@ def _requirement_to_string(req):
 
     return "".join(parts)
 
+# The default of the arguments of `replace` that keep the current value.
+_UNSET = struct(_pypackaging_unset = True)
+
+def _requirement_replace(
+        req,
+        name = _UNSET,
+        url = _UNSET,
+        extras = _UNSET,
+        specifier = _UNSET,
+        marker = _UNSET):
+    """Returns a requirement with the given fields replaced.
+
+    This is `Requirement.__replace__` of `packaging` 26.4: the fields are
+    combined into a requirement string, which is parsed again, so the result
+    is validated and normalized like `parse` does. A field that parses as more
+    than itself, e.g. `name = "foo[bar]"`, fails instead of changing the
+    other fields.
+
+    Args:
+        req: A requirement struct returned by `parse`.
+        name: The new project name.
+        url: The new URL, or None (or "") to remove it.
+        extras: The new list of extra names.
+        specifier: The new specifier set: a struct returned by
+            `specifiers.parse_set`, or what `specifiers.parse_set` accepts.
+        marker: The new marker: a tree returned by `markers.parse`, a marker
+            string, or None to remove it.
+
+    Returns:
+        A new requirement struct, see `parse`.
+    """
+    raw_name = req.raw_name if name == _UNSET else name
+    new_url = req.url if url == _UNSET else (url or None)
+    raw_extras = req.raw_extras if extras == _UNSET else sorted(
+        {e: True for e in extras}.keys(),
+    )
+
+    new_specifier = req.specifier
+    if specifier != _UNSET:
+        new_specifier = specifier
+        if type(specifier) != "struct":
+            new_specifier = parse_specifier_set(specifier)
+
+    new_marker = req.marker
+    if marker != _UNSET:
+        new_marker = markers.parse(marker) if type(marker) == "string" else marker
+
+    req_str = _requirement_to_string(struct(
+        raw_name = raw_name,
+        raw_extras = raw_extras,
+        specifier = new_specifier,
+        url = new_url,
+        marker = new_marker,
+    ))
+    result = _parse_requirement(req_str)
+    if (
+        result.raw_name != raw_name or
+        result.url != new_url or
+        result.raw_extras != raw_extras
+    ):
+        fail("Invalid requirement: Replacement fields do not round-trip: " +
+             req_str)
+    return result
+
 requirements = struct(
     parse = _parse_requirement,
+    replace = _requirement_replace,
     to_string = _requirement_to_string,
 )
