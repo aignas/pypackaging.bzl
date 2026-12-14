@@ -6,6 +6,7 @@ compared. `evaluate_partial` is `evaluate_non_strict` there.
 """
 
 load("@pypackaging.bzl", "pypackaging")
+load(":pubgrub.bzl", "solve")
 
 _markers = pypackaging.markers
 _requirements = pypackaging.requirements
@@ -53,6 +54,87 @@ _GE_3_8 = _specifiers.parse(">=3.8")
 _LT_3_8 = _specifiers.parse("<3.8")
 _SPECIFIER_SET = _specifiers.parse_set(">=3.8,!=3.9.*,<4")
 
+# The `TimeResolverSuite` and `TimePubGrubSuite` benchmarks of
+# `benchmarks/resolver.py` of pypa/packaging.
+_RESOLVER_VERSIONS = [
+    "1.0.0",
+    "1.0.0.post1",
+    "1.0.1",
+    "1.2.0",
+    "1.2.5",
+    "1.2.7",
+    "1.3.0",
+    "1.3.1",
+    "2.0.0",
+    "2.1.0",
+    "2.1.1",
+    "3.0.0",
+]
+_RESOLVER_SPECS = [
+    ">=1.0.0,<2.0.0",
+    ">=1.2.0,!=1.2.5,<3.0.0",
+    ">=2.0.0,<3.0.0",
+    ">=1.0.0,<=1.3.0",
+    "==1.2.*",
+    ">=1.0.0.post1,<2.0.0",
+    ">=1.3.0,<2.0.0",
+    ">=1.0.0,!=1.3.1,<3.0.0",
+    ">=2.1.0,<3.0.0",
+    "==1.0.0",
+]
+
+def _resolver_loop():
+    versions = [_version.parse(v) for v in _RESOLVER_VERSIONS]
+    best = []
+    for spec_str in _RESOLVER_SPECS:
+        spec = _specifiers.parse_set(spec_str)
+        candidates = [v for v in versions if _specifiers.set_contains(spec, v)]
+        if candidates:
+            best.append(max([v.key for v in candidates]))
+    return best
+
+_PUBGRUB_COMMON = {
+    "cycle-a": "==1",
+    "local": "==1",
+    "self": ">=1",
+    "steady": "==1",
+}
+
+# See `TimePubGrubSuite` for how the solver has to recover from several bad
+# choices to find the pins below.
+_PUBGRUB_RELEASES = {
+    "app": {
+        "1": _PUBGRUB_COMMON,
+        "2": _PUBGRUB_COMMON | {"left": ">=1", "middle": ">=1", "right": ">=1"},
+    },
+    "cycle-a": {"1": {"cycle-b": "==1"}},
+    "cycle-b": {"1": {"cycle-a": "==1"}},
+    "left": {"1": {"shared": ">=1"}},
+    "local": {"1": {}, "1+1": {}, "1+2": {"missing": ">=1"}},
+    "middle": {"1": {}},
+    "right": {"1": {"shared": "<2"}},
+    "self": {"1": {"self": "==1"}, "2": {"self": "<2"}},
+    "shared": {"1": {"target": "==1"}, "2": {}},
+    "steady": {"1": {"target": "==2"}},
+    "target": {"1": {}, "2": {}},
+}
+_PUBGRUB_REQUIREMENTS = {"app": ">=1", "target": "==2"}
+PUBGRUB_PINS = {
+    "app": "1",
+    "cycle-a": "1",
+    "cycle-b": "1",
+    "local": "1+1",
+    "self": "1",
+    "steady": "1",
+    "target": "2",
+}
+
+def _resolver_pubgrub():
+    pins = solve(_PUBGRUB_RELEASES, _PUBGRUB_REQUIREMENTS)
+    if pins != PUBGRUB_PINS:
+        fail("unexpected pins: {}".format(pins))
+    return pins
+
 WORKLOADS = {
     # keep sorted
     "evaluate_long": lambda: _markers.evaluate(_markers.parse(_LONG_MARKER), _ENV),
@@ -75,6 +157,8 @@ WORKLOADS = {
     ),
     "parse_long": lambda: _markers.parse(_LONG_MARKER),
     "requirement_parse": lambda: _requirements.parse("requests[socks]>=2.31,<3; python_version >= '3.8'"),
+    "resolver_loop": _resolver_loop,
+    "resolver_pubgrub": _resolver_pubgrub,
     "specifier_set_contains": lambda: _specifiers.set_contains(_SPECIFIER_SET, _V_3_11_4),
     "specifier_set_parse": lambda: _specifiers.parse_set(">=3.8,!=3.9.*,<4"),
     "tags_get_supported": lambda: _tags.get_supported(

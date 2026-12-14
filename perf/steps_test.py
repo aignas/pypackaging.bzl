@@ -20,6 +20,8 @@ _STEPS = {
     "evaluate_version_prepared": 98,
     "parse_long": 1363,
     "requirement_parse": 367,
+    "resolver_loop": 6651,
+    "resolver_pubgrub": 22729,
     "specifier_set_contains": 66,
     "specifier_set_parse": 146,
     "tags_get_supported": 1227,

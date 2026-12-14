@@ -13,6 +13,16 @@ workloads have the same names and inputs as the ones in `tests/perf` of
 [rules_python](https://github.com/bazel-contrib/rules_python), where these
 tools come from, so that the results can be compared.
 
+The `resolver_*` workloads are the `TimeResolverSuite` and
+`TimePubGrubSuite` benchmarks of `benchmarks/resolver.py` of `packaging`.
+`resolver_loop` filters a list of versions with specifier sets and
+`resolver_pubgrub` runs the PubGrub solver of `pubgrub.bzl` on a catalogue
+that makes it recover from several bad choices. The solver is a port of
+`benchmarks/_pubgrub.py` of `packaging`, but its sets of versions are bit
+masks over the known releases of a package instead of version ranges, so it
+measures how the library parses the catalogue and checks the versions
+against the specifiers, and the set operations themselves are cheap.
+
 ## Counting the steps
 
 Bazel cannot count how many steps the Starlark interpreter executes. However,
@@ -103,6 +113,8 @@ The time is of Bazel 8.5.0 on a laptop, only the ratios are meaningful.
 | `evaluate_version_prepared`  |    98 |      16.3 |
 | `parse_long`                 |  1363 |     215.6 |
 | `requirement_parse`          |   367 |      68.4 |
+| `resolver_loop`              |  6651 |    1276.2 |
+| `resolver_pubgrub`           | 22729 |    3575.5 |
 | `specifier_set_contains`     |    66 |      11.7 |
 | `specifier_set_parse`        |   146 |      26.2 |
 | `tags_get_supported`         |  1227 |     186.0 |
