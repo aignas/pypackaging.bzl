@@ -506,6 +506,10 @@ def parse_marker(marker_str):
 def try_parse_marker(marker_str):
     """Like `parse`, but returns None instead of failing on invalid input.
 
+    Like `parse`, an empty or whitespace-only string returns `[]`, not
+    `None`, so unlike constructing a `packaging.markers.Marker`,
+    `try_parse(s) != None` does not mean that `s` is a non-empty marker.
+
     Args:
         marker_str: The marker string to parse.
 
