@@ -9,15 +9,15 @@ from workloads import workloads
 # numbers with the output of `bazel run //:benchmark`.
 _STEPS = {
     # keep sorted
-    "evaluate_long": 2032,
+    "evaluate_long": 2044,
     "evaluate_long_parsed": 659,
-    "evaluate_partial": 310,
-    "evaluate_string": 124,
-    "evaluate_two_strings": 254,
-    "evaluate_version": 214,
+    "evaluate_partial": 312,
+    "evaluate_string": 125,
+    "evaluate_two_strings": 256,
+    "evaluate_version": 215,
     "evaluate_version_parsed": 120,
-    "parse_long": 1374,
-    "requirement_parse": 382,
+    "parse_long": 1386,
+    "requirement_parse": 383,
     "specifier_set_contains": 66,
     "specifier_set_parse": 146,
     "tags_get_supported": 1227,

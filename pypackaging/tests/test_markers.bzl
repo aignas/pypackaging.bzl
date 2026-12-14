@@ -3,7 +3,11 @@
 load("@rules_testing//lib:util.bzl", "util")
 
 # buildifier: disable=bzl-visibility
-load("//pypackaging/private/markers:markers.bzl", "markers")
+load(
+    "//pypackaging/private/markers:markers.bzl",
+    "markers",
+    "parse_marker_expression",
+)
 load(":test_helpers.bzl", "expect_failure_test", "unit_test_suite")
 
 _ENV = {
@@ -520,6 +524,21 @@ def _test_marker_try_parse_impl(env, _target):
     for src, overrides, _ in _FAILURES:
         if overrides == None:
             env.expect.where(marker = src).that_bool(markers.try_parse(src) == None).equals(True)
+
+    # Parsing stops at the first invalid item instead of recording an error
+    # for every item after it.
+    for src in [
+        "os_name == or python_version and sys_platform",
+        "os_name == 'a' and (python_version >= or os_name)",
+    ]:
+        env.expect.where(marker = src).that_bool(
+            markers.try_parse(src) == None,
+        ).equals(True)
+        errors = []
+        ctx = struct(src = src, label = "Invalid marker", errors = errors)
+        tree, _ = parse_marker_expression(ctx, 0)
+        env.expect.where(marker = src).that_bool(tree == None).equals(True)
+        env.expect.where(marker = src).that_int(len(errors)).equals(1)
 
 def _test_marker_variables_constant_impl(env, _target):
     env.expect.that_collection(markers.VARIABLES).contains_exactly(sorted(markers.VARIABLES)).in_order()

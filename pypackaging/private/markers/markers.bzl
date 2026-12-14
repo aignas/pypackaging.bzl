@@ -415,8 +415,8 @@ def parse_marker_expression(ctx, pos):
 
     Returns:
         A tuple of (marker tree, position after the marker and any trailing
-        whitespace). If `ctx.errors` is a list, the tree is only valid if no
-        errors were added to it.
+        whitespace). If `ctx.errors` is a list, the tree is `None` after
+        an error.
     """
     src = ctx.src
     n = len(src)
@@ -434,6 +434,9 @@ def parse_marker_expression(ctx, pos):
             continue
 
         item, pos = _parse_marker_item(ctx, src, n, pos)
+        if item == None:
+            # Only with `ctx.errors`: stop at the first invalid item.
+            return None, pos
         current.append(item)
 
         # After an atom: look for a BOOLOP, else close a parenthesis.
