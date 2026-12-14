@@ -169,14 +169,23 @@ def syntax_error(ctx, message, span_start, span_end = None):
 
     Internal helper shared with requirements.bzl; not part of the public API.
 
+    When `ctx.errors` is a list, a placeholder is appended to it instead of
+    failing, without formatting the message, and the caller must not use what
+    it parsed.
+
     Args:
-        ctx: A struct with `src` (the full source text) and `label` (the
-            error prefix, e.g. "Invalid marker").
+        ctx: A struct with `src` (the full source text), `label` (the
+            error prefix, e.g. "Invalid marker") and `errors` (`None` to
+            fail, or a list to record the error in).
         message: The error message.
         span_start: Start of the highlighted span.
         span_end: End of the highlighted span (the caret position); defaults
             to `span_start`.
     """
+    if ctx.errors != None:
+        # `try_parse` only needs to know that there was an error.
+        ctx.errors.append(True)
+        return
     if span_end == None:
         span_end = span_start
 
@@ -263,12 +272,14 @@ def _decode_python_str(ctx, start, end):
         c = body[i]
         if c == "\n" or c == "\r" or c == "\000":
             syntax_error(ctx, "Invalid string literal (unescaped newline or NUL character)", start, end + 1)
+            return None
         if c != "\\":
             out.append(c)
             i += 1
             continue
         if i + 1 >= n:
             syntax_error(ctx, "Invalid string literal (the closing quote is escaped)", start, end + 1)
+            return None
         d = body[i + 1]
         if d in _SIMPLE_ESCAPES:
             out.append(_SIMPLE_ESCAPES[d])
@@ -292,15 +303,19 @@ def _decode_python_str(ctx, start, end):
             digits = body[i + 2:i + 2 + count]
             if len(digits) != count or digits.lstrip(_HEX_DIGITS):
                 syntax_error(ctx, "Invalid string literal (truncated \\{} escape)".format(d), start, end + 1)
+                return None
             cp = int(digits, 16)
             if cp > 0x10FFFF:
                 syntax_error(ctx, "Invalid string literal (illegal Unicode character)", start, end + 1)
+                return None
             out.append(_utf8(cp))
             i += 2 + count
         elif d == "N":
             syntax_error(ctx, "Invalid string literal (\\N{...} escapes are not supported)", start, end + 1)
+            return None
         elif d == "\000":
             syntax_error(ctx, "Invalid string literal (NUL character)", start, end + 1)
+            return None
         else:
             # Unknown escapes are kept verbatim, like Python.
             out.append("\\")
@@ -331,7 +346,7 @@ def _parse_marker_var(ctx, src, n, pos):
                         if end == n or not is_word_char(src[end]):
                             return node, end
     syntax_error(ctx, "Expected a marker variable or quoted string", pos)
-    return None, pos  # Unreachable
+    return None, pos
 
 def _parse_marker_op(ctx, src, n, pos):
     """marker_op = IN | NOT IN | OP"""
@@ -354,12 +369,14 @@ def _parse_marker_op(ctx, src, n, pos):
                 pos += 3
                 if pos >= n or src[pos] not in _WS:
                     syntax_error(ctx, "Expected whitespace after 'not'", pos)
+                    return None, pos
                 pos = skip_ws(src, pos, n)
                 if not _match_word(src, n, pos, "in"):
                     syntax_error(ctx, "Expected 'in' after 'not'", pos)
+                    return None, pos
                 return "not in", pos + 2
     syntax_error(ctx, "Expected marker operator, one of <=, <, !=, ==, >=, >, ~=, ===, in, not in", pos)
-    return None, pos  # Unreachable
+    return None, pos
 
 def _parse_marker_item(ctx, src, n, pos):
     """marker_item = WS? marker_var WS? marker_op WS? marker_var WS?"""
@@ -369,6 +386,12 @@ def _parse_marker_item(ctx, src, n, pos):
     pos = skip_ws(src, pos, n)
     rhs, pos = _parse_marker_var(ctx, src, n, pos)
     pos = skip_ws(src, pos, n)
+
+    # Without `fail`, the parts after an error are parsed as well, which only
+    # records more errors, and the item is dropped here, before the values are
+    # used. This is one check per item instead of one per part.
+    if ctx.errors:
+        return None, pos
 
     # PEP 685 / PEP 735: normalize values compared against `extra`, `extras`,
     # and `dependency_groups` at every nesting level (matching packaging 26.4).
@@ -399,7 +422,8 @@ def parse_marker_expression(ctx, pos):
 
     Returns:
         A tuple of (marker tree, position after the marker and any trailing
-        whitespace).
+        whitespace). If `ctx.errors` is a list, the tree is `None` after
+        an error.
     """
     src = ctx.src
     n = len(src)
@@ -413,12 +437,16 @@ def parse_marker_expression(ctx, pos):
         if pos < n and src[pos] == "(":
             if len(stack) >= _MAX_MARKER_NESTING:
                 syntax_error(ctx, _NESTING_ERROR, pos)
+                return None, pos
             stack.append((pos, current))
             current = []
             pos += 1
             continue
 
         item, pos = _parse_marker_item(ctx, src, n, pos)
+        if item == None:
+            # Only with `ctx.errors`: stop at the first invalid item.
+            return None, pos
         current.append(item)
 
         # After an atom: look for a BOOLOP, else close a parenthesis.
@@ -450,6 +478,7 @@ def parse_marker_expression(ctx, pos):
                 stack[-1][0],
                 pos,
             )
+            return None, pos
         if not expect_atom:
             fail("internal error: marker parser did not terminate")
 
@@ -482,12 +511,34 @@ def parse_marker(marker_str):
         "in" or "not in"; boolean operators are the strings "and"/"or"; and
         parenthesized groups are nested lists.
     """
+    return _parse_marker(marker_str, errors = None)
+
+def try_parse_marker(marker_str):
+    """Like `parse`, but returns None instead of failing on invalid input.
+
+    Like `parse`, an empty or whitespace-only string returns `[]`, not
+    `None`, so unlike constructing a `packaging.markers.Marker`,
+    `try_parse(s) != None` does not mean that `s` is a non-empty marker.
+
+    Args:
+        marker_str: The marker string to parse.
+
+    Returns:
+        The parsed marker tree (see `parse`), or None if `marker_str` is not a
+        valid marker.
+    """
+    return _parse_marker(marker_str, errors = [])
+
+def _parse_marker(marker_str, errors):
     if not strip_whitespace(marker_str):
         return []
-    ctx = struct(src = marker_str, label = "Invalid marker")
+    ctx = struct(src = marker_str, label = "Invalid marker", errors = errors)
     tree, pos = parse_marker_expression(ctx, 0)
+    if errors:
+        return None
     if not at_end(marker_str, pos):
         syntax_error(ctx, "Expected end of marker expression", pos)
+        return None
     return tree
 
 # ---------------------------------------------------------------------------
@@ -1192,6 +1243,7 @@ def marker_variables(markers):
 
 markers = struct(
     parse = parse_marker,
+    try_parse = try_parse_marker,
     evaluate = evaluate_markers,
     evaluate_partial = evaluate_markers_partial,
     evaluate_prepared = evaluate_prepared,

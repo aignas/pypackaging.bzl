@@ -14,6 +14,7 @@ _PUBLIC_API = {
         "parse",
         "prepare_environment",
         "to_string",
+        "try_parse",
         "variables",
     ],
     "ranges": [
@@ -124,6 +125,7 @@ def _test_keyword_arguments_impl(env, _target):
     env.expect.that_bool(p.ranges.is_subset(p.ranges.singleton(version = "1.1"), r)).equals(True)
 
     marker = p.markers.parse(marker_str = "os_name == 'nt'")
+    env.expect.that_str(repr(p.markers.try_parse(marker_str = "os_name == 'nt'"))).equals(repr(marker))
     env.expect.that_bool(p.markers.evaluate(markers = marker, environment = {"os_name": "nt"})).equals(True)
     env.expect.that_bool(p.markers.evaluate_partial(markers = marker, environment = {"os_name": "nt"})).equals(True)
     prepared = p.markers.prepare_environment(environment = {"os_name": "nt"})
@@ -186,6 +188,9 @@ def _test_readme_examples_impl(env, _target):
     left = pypackaging.markers.evaluate_partial(marker, {"python_version": "3.12"})
     env.expect.that_str(pypackaging.markers.to_string(left)).equals('sys_platform == "linux"')
     env.expect.that_collection(pypackaging.markers.variables(marker)).contains_exactly(["python_version", "sys_platform"]).in_order()
+    env.expect.that_bool(
+        pypackaging.markers.try_parse("python_version >=") == None,
+    ).equals(True)
     env.expect.that_bool("platform_machine" in pypackaging.markers.VARIABLES).equals(True)
     env.expect.that_str(
         pypackaging.markers.format_full_version(struct(major = 3, minor = 14, micro = 0, releaselevel = "candidate", serial = 1)),

@@ -3,7 +3,11 @@
 load("@rules_testing//lib:util.bzl", "util")
 
 # buildifier: disable=bzl-visibility
-load("//pypackaging/private/markers:markers.bzl", "markers")
+load(
+    "//pypackaging/private/markers:markers.bzl",
+    "markers",
+    "parse_marker_expression",
+)
 load(":test_helpers.bzl", "expect_failure_test", "unit_test_suite")
 
 _ENV = {
@@ -543,6 +547,30 @@ def _test_format_full_version_impl(env, _target):
         markers.format_full_version({"major": 0, "minor": 0, "micro": 0}),
     ).equals("0.0.0")
 
+def _test_marker_try_parse_impl(env, _target):
+    for src in ["", " ", "os_name == 'posix'", "(os_name == 'a' or extra == 'Foo_Bar') and 'x' not in sys.platform"]:
+        env.expect.where(marker = src).that_str(repr(markers.try_parse(src))).equals(repr(markers.parse(src)))
+
+    # Every input that `parse` rejects.
+    for src, overrides, _ in _FAILURES:
+        if overrides == None:
+            env.expect.where(marker = src).that_bool(markers.try_parse(src) == None).equals(True)
+
+    # Parsing stops at the first invalid item instead of recording an error
+    # for every item after it.
+    for src in [
+        "os_name == or python_version and sys_platform",
+        "os_name == 'a' and (python_version >= or os_name)",
+    ]:
+        env.expect.where(marker = src).that_bool(
+            markers.try_parse(src) == None,
+        ).equals(True)
+        errors = []
+        ctx = struct(src = src, label = "Invalid marker", errors = errors)
+        tree, _ = parse_marker_expression(ctx, 0)
+        env.expect.where(marker = src).that_bool(tree == None).equals(True)
+        env.expect.where(marker = src).that_int(len(errors)).equals(1)
+
 def _test_marker_variables_constant_impl(env, _target):
     env.expect.that_collection(markers.VARIABLES).contains_exactly(sorted(markers.VARIABLES)).in_order()
     for name in markers.VARIABLES:
@@ -764,6 +792,7 @@ def markers_test_suite(name):
             "test_marker_evaluate_prepared": _test_marker_evaluate_prepared_impl,
             "test_format_full_version": _test_format_full_version_impl,
             "test_marker_variables": _test_marker_variables_impl,
+            "test_marker_try_parse": _test_marker_try_parse_impl,
             "test_marker_variables_constant": _test_marker_variables_constant_impl,
         },
         extra_tests = failure_tests,

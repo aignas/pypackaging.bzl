@@ -39,6 +39,8 @@ Aligns the library with `pypa/packaging` 26.4.
   (`pypa/packaging#1469`).
 - `markers.VARIABLES` is the sorted tuple of the canonical marker variable
   names.
+- `markers.try_parse(marker_str)` returns `None` instead of failing on an
+  invalid marker.
 - `specifiers.to_range(spec)` and `specifiers.set_to_range(spec_set)` return
   the set of versions that a specifier or a specifier set matches as a range,
   like `to_range()` of `packaging` with `prereleases=True`, and the `ranges`
