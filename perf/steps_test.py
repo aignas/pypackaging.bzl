@@ -21,7 +21,7 @@ _STEPS = {
     "parse_long": 1363,
     "ranges_combine": 55,
     "ranges_contains": 109,
-    "ranges_is_subset": 41,
+    "ranges_is_subset": 37,
     "requirement_parse": 367,
     "resolver_loop": 6651,
     "resolver_pubgrub": 22729,

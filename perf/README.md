@@ -114,7 +114,7 @@ The time is of Bazel 8.5.0 on a laptop, only the ratios are meaningful.
 | `parse_long`                 |  1363 |     215.6 |
 | `ranges_combine`             |    55 |       9.3 |
 | `ranges_contains`            |   109 |      23.4 |
-| `ranges_is_subset`           |    41 |       5.9 |
+| `ranges_is_subset`           |    37 |       5.2 |
 | `requirement_parse`          |   367 |      68.4 |
 | `resolver_loop`              |  6651 |    1276.2 |
 | `resolver_pubgrub`           | 22729 |    3575.5 |

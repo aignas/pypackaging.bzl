@@ -489,12 +489,6 @@ def _is_empty(version_range):
     """
     return not version_range
 
-def _ends_below(upper, upper_inclusive, lower, lower_inclusive):
-    """Checks if a segment that ends at `upper` is below a `lower` bound."""
-    if upper == None:
-        return False
-    return _is_empty_segment(lower, lower_inclusive, upper, upper_inclusive)
-
 def _relate(version_range, other, only = None):
     """Returns `(is_subset, is_disjoint)` of two ranges in one pass.
 
@@ -515,10 +509,11 @@ def _relate(version_range, other, only = None):
     disjoint = True
     j = 0
     for lower, lower_inclusive, upper, upper_inclusive in version_range:
-        # Skip the segments of `other` that end below this segment.
+        # Skip the segments of `other` that end below this segment: nothing
+        # is between this lower bound and their upper bounds.
         for _ in range(len(other) - j):
             o = other[j]
-            if not _ends_below(o[2], o[3], lower, lower_inclusive):
+            if not _is_empty_segment(lower, lower_inclusive, o[2], o[3]):
                 break
             j += 1
         if j == len(other):
