@@ -443,13 +443,21 @@ def parse_specifier_set(spec_set_str):
     Like `packaging.specifiers.SpecifierSet`, empty items are ignored, so
     `">=1.0,"`, `">=1.0,,<2"` and `" "` are accepted.
 
+    Like `SpecifierSet` (packaging 26.4), a list or a tuple is accepted too:
+    each element is a specifier string, which is parsed like `parse` does, or
+    a specifier struct returned by `parse`, which is used as it is.
+
     Args:
-        spec_set_str: The specifier set string to parse.
+        spec_set_str: The specifier set string to parse, or a list or tuple
+            of specifier strings and structs.
 
     Returns:
         A struct with a `specs` field: the list of parsed specifiers (see
         `parse`), in order.
     """
+    if type(spec_set_str) in ("list", "tuple"):
+        return struct(specs = [_coerce_specifier(s) for s in spec_set_str])
+
     specs = []
     for item in spec_set_str.split(","):
         item = strip_whitespace(item)
@@ -462,6 +470,18 @@ def parse_specifier_set(spec_set_str):
     return struct(
         specs = specs,
     )
+
+def _coerce_specifier(spec):
+    """Returns the specifier struct of a string or a struct."""
+    if type(spec) == "string":
+        return parse_specifier(spec)
+    if type(spec) != "struct":
+        fail("A specifier set element must be a string or a struct " +
+             "returned by specifiers.parse, got {}: {}".format(
+                 type(spec),
+                 repr(spec),
+             ))
+    return spec
 
 def specifier_set_prereleases(spec_set):
     """Returns whether a specifier set implies that pre-releases are allowed.

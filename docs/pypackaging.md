@@ -932,13 +932,17 @@ Parses a comma-separated set of specifiers.
 Like `packaging.specifiers.SpecifierSet`, empty items are ignored, so
 `">=1.0,"`, `">=1.0,,<2"` and `" "` are accepted.
 
+Like `SpecifierSet` (packaging 26.4), a list or a tuple is accepted too:
+each element is a specifier string, which is parsed like `parse` does, or
+a specifier struct returned by `parse`, which is used as it is.
+
 
 **PARAMETERS**
 
 
 | Name  | Description | Default Value |
 | :------------- | :------------- | :------------- |
-| <a id="pypackaging.specifiers.parse_set-spec_set_str"></a>spec_set_str |  The specifier set string to parse.   |  none |
+| <a id="pypackaging.specifiers.parse_set-spec_set_str"></a>spec_set_str |  The specifier set string to parse, or a list or tuple of specifier strings and structs.   |  none |
 
 **RETURNS**
 

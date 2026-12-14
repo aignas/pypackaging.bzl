@@ -431,6 +431,20 @@ def _test_parse_set_empty_items_impl(env, _target):
 
     env.expect.that_bool(specifiers.set_contains(specifiers.parse_set(" , "), "1.0")).equals(True)
 
+def _test_parse_set_list_impl(env, _target):
+    # Like `SpecifierSet([...])` (packaging 26.4): strings are parsed and
+    # structs are used as they are.
+    lt2 = specifiers.parse("<2")
+    for items in [[">=1.0", lt2], (" >=1.0 ", "<2"), [specifiers.parse(">=1.0"), "<2"]]:
+        got = specifiers.parse_set(items)
+        env.expect.where(items = items).that_bool(
+            got == specifiers.parse_set(">=1.0,<2"),
+        ).equals(True)
+    env.expect.that_collection(specifiers.parse_set([]).specs).contains_exactly([])
+    env.expect.that_bool(
+        specifiers.set_contains(specifiers.parse_set(["===foo"]), "foo"),
+    ).equals(True)
+
 def _parse_subject_impl(ctx):
     if ctx.attr.kind == "contains_int":
         specifiers.set_contains(specifiers.parse_set(ctx.attr.spec), 1)
@@ -438,6 +452,10 @@ def _parse_subject_impl(ctx):
         specifiers.contains(specifiers.parse(ctx.attr.spec), None)
     elif ctx.attr.kind == "set":
         specifiers.parse_set(ctx.attr.spec)
+    elif ctx.attr.kind == "set_list":
+        specifiers.parse_set(ctx.attr.spec.split("|"))
+    elif ctx.attr.kind == "set_list_int":
+        specifiers.parse_set([ctx.attr.spec, 1])
     else:
         specifiers.parse(ctx.attr.spec)
     return []
@@ -484,6 +502,10 @@ _INVALID_SPECIFIERS = [
     ("spec", "===foo\302\205bar"),
     ("spec", "===a\342\200\203b"),
     ("spec", "===a\343\200\200b"),
+    # The elements of a list are single specifiers (packaging 26.4).
+    ("set_list", ">=1,<2"),
+    ("set_list", ">=1|"),
+    ("set_list", ">=1|bad"),
     # `===` needs a version (packaging 26.4).
     ("spec", "==="),
     ("spec", "=== "),
@@ -683,10 +705,25 @@ def specifiers_test_suite(name):
         expect_failure_test(test_name, test_name + "_subject", "version must be a string or a struct returned by version.parse")
         invalid_test_names.append(test_name)
 
+    test_name = name + "_set_list_element_type"
+    util.helper_target(
+        _parse_subject,
+        name = test_name + "_subject",
+        kind = "set_list_int",
+        spec = ">=1",
+    )
+    expect_failure_test(
+        test_name,
+        test_name + "_subject",
+        "A specifier set element must be a string or a struct",
+    )
+    invalid_test_names.append(test_name)
+
     unit_test_suite(
         name = name,
         tests = {
             "test_specifier_basic": _test_specifier_basic_impl,
+            "test_parse_set_list": _test_parse_set_list_impl,
             "test_specifier_contains": _test_specifier_contains_impl,
             "test_specifier_set_contains": _test_specifier_set_contains_impl,
             "test_specifier_contains_upstream": _test_specifier_contains_upstream_impl,

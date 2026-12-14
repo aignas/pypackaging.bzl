@@ -155,6 +155,7 @@ def _test_readme_examples_impl(env, _target):
     spec = pypackaging.specifiers.parse_set(">=1.0,<2")
     env.expect.that_bool(pypackaging.specifiers.set_contains(spec, "1.5")).equals(True)
     env.expect.that_collection(pypackaging.specifiers.set_filter(spec, ["0.9", "1.1", "1.2rc1"])).contains_exactly(["1.1"])
+    env.expect.that_bool(pypackaging.specifiers.parse_set([">=1.0", "<2"]) == spec).equals(True)
 
     ranges = pypackaging.ranges
     supported = pypackaging.specifiers.set_to_range(pypackaging.specifiers.parse_set(">=3.9,<3.13"))

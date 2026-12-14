@@ -57,6 +57,9 @@ Aligns the library with `pypa/packaging` 26.4.
 - `ranges.snap_bounds(version_range, versions)` narrows the bounds of a range
   to the known versions that it contains, like `VersionRange.snap_bounds()`
   of `packaging` 26.4.
+- `specifiers.parse_set` also takes a list or a tuple of specifier strings
+  and structs, like `SpecifierSet([...])` of `packaging` 26.4
+  (`pypa/packaging#1485`).
 
 ### Changed
 

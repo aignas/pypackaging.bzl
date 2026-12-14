@@ -85,6 +85,7 @@ pypackaging.version.try_parse("not a version")  # None (parse() would fail)
 spec = pypackaging.specifiers.parse_set(">=1.0,<2")
 pypackaging.specifiers.set_contains(spec, "1.5")  # True
 pypackaging.specifiers.set_filter(spec, ["0.9", "1.1", "1.2rc1"])  # ["1.1"]
+pypackaging.specifiers.parse_set([">=1.0", "<2"]) == spec  # True
 
 # Ranges (packaging.ranges): the versions that specifiers match, as sets.
 ranges = pypackaging.ranges
