@@ -72,6 +72,12 @@ def _check_markers():
     )
     _check(markers.evaluate(left, _LINUX_CP311_ENV), "what is left evaluates to True")
 
+    prepared = markers.prepare_environment(dict(_LINUX_CP311_ENV, extra = "Test"))
+    _check(
+        markers.evaluate_prepared(markers.parse("extra == 'test'"), prepared),
+        "evaluate_prepared with extra = 'Test'",
+    )
+
     # Set-of-extras evaluation (matching pypa/packaging#1438).
     _check(
         markers.evaluate(markers.parse("extra == 'b'"), dict(_LINUX_CP311_ENV, extra = ["a", "b"])),

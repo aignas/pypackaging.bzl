@@ -33,6 +33,10 @@ Aligns the library with `pypa/packaging` 26.4.
 
 ### Added
 
+- `markers.prepare_environment(environment)` and
+  `markers.evaluate_prepared(markers, environment)` evaluate many markers
+  against one environment without validating and normalizing it every time
+  (`pypa/packaging#1469`).
 - `markers.VARIABLES` is the sorted tuple of the canonical marker variable
   names.
 

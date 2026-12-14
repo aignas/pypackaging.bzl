@@ -91,6 +91,10 @@ pypackaging.specifiers.set_filter(spec, ["0.9", "1.1", "1.2rc1"])  # ["1.1"]
 marker = pypackaging.markers.parse("python_version >= '3.8' and sys_platform == 'linux'")
 pypackaging.markers.evaluate(marker, {"python_version": "3.12", "sys_platform": "linux"})  # True
 
+# Prepare an environment once to evaluate many markers against it.
+prepared = pypackaging.markers.prepare_environment({"python_version": "3.12", "sys_platform": "linux"})
+pypackaging.markers.evaluate_prepared(marker, prepared)  # True
+
 # Or evaluate only what is known: the result is True, False or the marker
 # that is left to evaluate.
 left = pypackaging.markers.evaluate_partial(marker, {"python_version": "3.12"})
@@ -164,7 +168,9 @@ differs in the following ways:
   - `markers.parse` accepts empty or whitespace-only strings (returning `[]`,
     which evaluates to `True`).
   - `markers.evaluate` requires an explicit `environment` dict containing every
-    referenced variable (`extra` defaults to `""`).
+    referenced variable (`extra` defaults to `""`). For the same reason,
+    `markers.prepare_environment` has no `context` argument, and it returns an
+    opaque struct for `markers.evaluate_prepared` instead of a dict.
   - `environment["extra"]` may also be a list, tuple, or set of active extras
     for `==` and `!=` (matching `packaging` 26.4; an empty collection
     evaluates like `""`).

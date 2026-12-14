@@ -94,11 +94,13 @@ The time is of Bazel 8.5.0 on a laptop, only the ratios are meaningful.
 | ---------------------------- | ----: | --------: |
 | `evaluate_long`              |  2021 |     288.5 |
 | `evaluate_long_parsed`       |   659 |      87.8 |
+| `evaluate_long_prepared`     |   636 |      82.2 |
 | `evaluate_partial`           |   306 |      49.5 |
 | `evaluate_string`            |   121 |      19.0 |
 | `evaluate_two_strings`       |   250 |      37.3 |
 | `evaluate_version`           |   211 |      38.3 |
 | `evaluate_version_parsed`    |   120 |      20.6 |
+| `evaluate_version_prepared`  |    98 |      16.3 |
 | `parse_long`                 |  1363 |     215.6 |
 | `requirement_parse`          |   367 |      68.4 |
 | `specifier_set_contains`     |    66 |      11.7 |

@@ -158,7 +158,16 @@ _tests.append(_conformance_specifier_set_filter)
 # Markers
 
 def _evaluate(marker, overrides = {}):
-    return markers.evaluate(markers.parse(marker), dict(MARKER_ENV) | overrides)
+    parsed = markers.parse(marker)
+    environment = dict(MARKER_ENV) | overrides
+    got = markers.evaluate(parsed, environment)
+
+    # A prepared environment gives the same results.
+    prepared = markers.prepare_environment(environment)
+    got_prepared = markers.evaluate_prepared(parsed, prepared)
+    if got_prepared != got:
+        return "evaluate_prepared: {}".format(got_prepared)
+    return got
 
 def _conformance_marker_evaluate(env):
     failures = []

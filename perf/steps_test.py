@@ -11,11 +11,13 @@ _STEPS = {
     # keep sorted
     "evaluate_long": 2021,
     "evaluate_long_parsed": 659,
+    "evaluate_long_prepared": 636,
     "evaluate_partial": 306,
     "evaluate_string": 121,
     "evaluate_two_strings": 250,
     "evaluate_version": 211,
     "evaluate_version_parsed": 120,
+    "evaluate_version_prepared": 98,
     "parse_long": 1363,
     "requirement_parse": 367,
     "specifier_set_contains": 66,

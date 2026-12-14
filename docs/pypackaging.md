@@ -105,6 +105,36 @@ even if it could not change the result.
   evaluate.
 
 
+<a id="pypackaging.markers.evaluate_prepared"></a>
+
+## pypackaging.markers.evaluate_prepared
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.markers.evaluate_prepared(<a href="#pypackaging.markers.evaluate_prepared-markers">markers</a>, <a href="#pypackaging.markers.evaluate_prepared-environment">environment</a>)
+</pre>
+
+Evaluates a parsed marker against a prepared environment.
+
+This is `packaging.markers.Marker.evaluate_prepared` (packaging 26.4):
+the result is the same as of `evaluate` with the environment that was
+given to `prepare_environment`, but the preparation is not repeated.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.markers.evaluate_prepared-markers"></a>markers |  The parsed marker tree (list), as returned by `parse`. An empty list evaluates to True.   |  none |
+| <a id="pypackaging.markers.evaluate_prepared-environment"></a>environment |  The struct returned by `prepare_environment`.   |  none |
+
+**RETURNS**
+
+True if the markers evaluate to true, False otherwise.
+
+
 <a id="pypackaging.markers.format_full_version"></a>
 
 ## pypackaging.markers.format_full_version
@@ -190,6 +220,40 @@ A list representing the parsed marker tree. Each comparison is a tuple
   `type` either "variable" or "string" and `op` a string such as "==",
   "in" or "not in"; boolean operators are the strings "and"/"or"; and
   parenthesized groups are nested lists.
+
+
+<a id="pypackaging.markers.prepare_environment"></a>
+
+## pypackaging.markers.prepare_environment
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.markers.prepare_environment(<a href="#pypackaging.markers.prepare_environment-environment">environment</a>)
+</pre>
+
+Prepares an environment to evaluate many markers against.
+
+This is `packaging.markers.prepare_environment` (packaging 26.4) without
+the default environment and the `context` argument, which `evaluate` does
+not have either. The work that `evaluate` does for every call is done
+once here: `extra` is validated and normalized, a `python_full_version`
+ending in "+" gets "local" appended, and the values of the version
+variables (`python_version`, `python_full_version`,
+`implementation_version` and `platform_release`) are parsed.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.markers.prepare_environment-environment"></a>environment |  A dict of marker variable names to values, as for `evaluate`. It is copied, so later changes to it are not seen.   |  none |
+
+**RETURNS**
+
+An opaque struct to pass to `evaluate_prepared`, as many times as
+  needed.
 
 
 <a id="pypackaging.markers.to_string"></a>

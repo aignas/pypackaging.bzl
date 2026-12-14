@@ -44,6 +44,7 @@ _VERSION_MARKER = "python_version >= '3.8'"
 
 _PARSED_LONG_MARKER = _markers.parse(_LONG_MARKER)
 _PARSED_VERSION_MARKER = _markers.parse(_VERSION_MARKER)
+_PREPARED_ENV = _markers.prepare_environment(_ENV)
 
 _V_3_11_4 = _version.parse("3.11.4")
 _COMPATIBLE_3_8 = _specifiers.parse("~=3.8")
@@ -56,6 +57,10 @@ WORKLOADS = {
     # keep sorted
     "evaluate_long": lambda: _markers.evaluate(_markers.parse(_LONG_MARKER), _ENV),
     "evaluate_long_parsed": lambda: _markers.evaluate(_PARSED_LONG_MARKER, _ENV),
+    "evaluate_long_prepared": lambda: _markers.evaluate_prepared(
+        _PARSED_LONG_MARKER,
+        _PREPARED_ENV,
+    ),
     "evaluate_partial": lambda: _markers.evaluate_partial(
         _markers.parse("python_version < '3.11' and extra == 'dev'"),
         {"extra": "dev"},
@@ -64,6 +69,10 @@ WORKLOADS = {
     "evaluate_two_strings": lambda: _markers.evaluate(_markers.parse(_TWO_STRINGS_MARKER), _ENV),
     "evaluate_version": lambda: _markers.evaluate(_markers.parse(_VERSION_MARKER), _ENV),
     "evaluate_version_parsed": lambda: _markers.evaluate(_PARSED_VERSION_MARKER, _ENV),
+    "evaluate_version_prepared": lambda: _markers.evaluate_prepared(
+        _PARSED_VERSION_MARKER,
+        _PREPARED_ENV,
+    ),
     "parse_long": lambda: _markers.parse(_LONG_MARKER),
     "requirement_parse": lambda: _requirements.parse("requests[socks]>=2.31,<3; python_version >= '3.8'"),
     "specifier_set_contains": lambda: _specifiers.set_contains(_SPECIFIER_SET, _V_3_11_4),

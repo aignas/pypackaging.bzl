@@ -396,6 +396,37 @@ def _partial(marker, environment):
         return result
     return markers.to_string(result)
 
+def _test_marker_evaluate_prepared_impl(env, _target):
+    environment = dict(_ENV, extra = "Fancy.Feature", python_full_version = "3.11.4+")
+    prepared = markers.prepare_environment(environment)
+
+    # The environment is copied, so later changes are not seen.
+    environment["os_name"] = "nt"
+    cases = [
+        ("os_name == 'posix'", True),
+        ("extra == 'fancy-feature'", True),
+        ("extra == 'fancy_feature' and python_version >= '3.11'", True),
+        ("python_full_version == '3.11.4+local'", True),
+        ("python_full_version < '3.11.4' or python_version < '3'", False),
+        ("'3.10' < python_version", True),
+    ]
+    for marker, want in cases:
+        parsed = markers.parse(marker)
+
+        # The same prepared environment can be used many times.
+        for _ in range(2):
+            env.expect.where(marker = marker).that_bool(
+                markers.evaluate_prepared(parsed, prepared),
+            ).equals(want)
+    env.expect.that_bool(markers.evaluate_prepared([], prepared)).equals(True)
+
+    # A collection of extras.
+    prepared = markers.prepare_environment(dict(_ENV, extra = ["A_b", "c"]))
+    for marker, want in [("extra == 'a-b'", True), ("extra != 'c'", False)]:
+        env.expect.where(marker = marker).that_bool(
+            markers.evaluate_prepared(markers.parse(marker), prepared),
+        ).equals(want)
+
 def _test_marker_evaluate_partial_impl(env, _target):
     # The same cases as in rules_python, where `True` is an empty string.
     for marker, want in [
@@ -730,6 +761,7 @@ def markers_test_suite(name):
             "test_marker_to_string": _test_marker_to_string_impl,
             "test_marker_to_string_escapes": _test_marker_to_string_escapes_impl,
             "test_marker_evaluate_partial": _test_marker_evaluate_partial_impl,
+            "test_marker_evaluate_prepared": _test_marker_evaluate_prepared_impl,
             "test_format_full_version": _test_format_full_version_impl,
             "test_marker_variables": _test_marker_variables_impl,
             "test_marker_variables_constant": _test_marker_variables_constant_impl,

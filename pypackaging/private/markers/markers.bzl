@@ -807,9 +807,78 @@ def evaluate_markers(markers, environment):
     """
     if not markers:
         return True
+    return _evaluate(markers, environment, {}, {})
 
+def prepare_environment(environment):
+    """Prepares an environment to evaluate many markers against.
+
+    This is `packaging.markers.prepare_environment` (packaging 26.4) without
+    the default environment and the `context` argument, which `evaluate` does
+    not have either. The work that `evaluate` does for every call is done
+    once here: `extra` is validated and normalized, a `python_full_version`
+    ending in "+" gets "local" appended, and the values of the version
+    variables (`python_version`, `python_full_version`,
+    `implementation_version` and `platform_release`) are parsed.
+
+    Args:
+        environment: A dict of marker variable names to values, as for
+            `evaluate`. It is copied, so later changes to it are not seen.
+
+    Returns:
+        An opaque struct to pass to `evaluate_prepared`, as many times as
+        needed.
+    """
+    values = dict(environment)
     cache = {}
-    ver_cache = {}
+    extra = _resolve_extra(values, cache)
+    full_version = values.get("python_full_version")
+    if type(full_version) == "string" and full_version.endswith("+"):
+        values["python_full_version"] = full_version + "local"
+
+    versions = {}
+    for key in _MARKERS_REQUIRING_VERSION:
+        value = values.get(key)
+        if type(value) == "string" and value not in versions:
+            versions[value] = try_parse_version(value)
+    return struct(environment = values, extra = extra, versions = versions)
+
+def evaluate_prepared(markers, environment):
+    """Evaluates a parsed marker against a prepared environment.
+
+    This is `packaging.markers.Marker.evaluate_prepared` (packaging 26.4):
+    the result is the same as of `evaluate` with the environment that was
+    given to `prepare_environment`, but the preparation is not repeated.
+
+    Args:
+        markers: The parsed marker tree (list), as returned by `parse`. An
+            empty list evaluates to True.
+        environment: The struct returned by `prepare_environment`.
+
+    Returns:
+        True if the markers evaluate to true, False otherwise.
+    """
+    if not markers:
+        return True
+
+    # Copies, as the evaluation adds to the caches and the prepared
+    # environment may be frozen.
+    return _evaluate(
+        markers,
+        environment.environment,
+        {"extra": environment.extra},
+        dict(environment.versions),
+    )
+
+def _evaluate(markers, environment, cache, ver_cache):
+    """Evaluates a non-empty marker tree.
+
+    Args:
+        markers: The parsed marker tree.
+        environment: The dict of the environment.
+        cache: A dict for `_eval_item`: the resolved `extra` and the parsed
+            specifiers.
+        ver_cache: A dict of version strings to parsed versions (or None).
+    """
 
     # Fast path for flat markers (no parenthesized sub-expressions).
     # Evaluates eagerly like upstream packaging (any invalid comparison or
@@ -1125,7 +1194,9 @@ markers = struct(
     parse = parse_marker,
     evaluate = evaluate_markers,
     evaluate_partial = evaluate_markers_partial,
+    evaluate_prepared = evaluate_prepared,
     format_full_version = format_full_version,
+    prepare_environment = prepare_environment,
     to_string = marker_to_string,
     variables = marker_variables,
     VARIABLES = VARIABLES,
