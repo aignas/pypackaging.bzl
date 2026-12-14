@@ -683,6 +683,43 @@ of `version`.
 The range of `version`.
 
 
+<a id="pypackaging.ranges.snap_bounds"></a>
+
+## pypackaging.ranges.snap_bounds
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.snap_bounds(<a href="#pypackaging.ranges.snap_bounds-version_range">version_range</a>, <a href="#pypackaging.ranges.snap_bounds-versions">versions</a>)
+</pre>
+
+Narrows the bounds of a range to the given versions.
+
+This is `VersionRange.snap_bounds()`: each bound of a segment becomes the
+first or the last of `versions` that is in the segment, e.g. the range
+of `>=1.0,<2.0` snapped to `["1.2", "1.5", "1.8", "2.1"]` is the range
+from `1.2` to `1.8`, both included. Unbounded ends and the segments that
+contain none of `versions` stay the same.
+
+The result is a subset of `version_range` that contains the same items
+of `versions`, which makes it shorter to describe, e.g. in an error
+message. Keep the original range to compare it with other ranges,
+because the versions that are not in `versions` are lost.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.snap_bounds-version_range"></a>version_range |  A range, see `specifiers.to_range`.   |  none |
+| <a id="pypackaging.ranges.snap_bounds-versions"></a>versions |  A list of version strings or structs returned by `version.parse`, in any order. Fails if a string is not a valid PEP 440 version.   |  none |
+
+**RETURNS**
+
+The snapped range.
+
+
 <a id="pypackaging.ranges.union"></a>
 
 ## pypackaging.ranges.union

@@ -35,6 +35,7 @@ load(
     "RANGE_SPECS",
     "RANGE_VERSIONS",
     "SINGLETONS",
+    "SNAPPED",
 )
 load("//pypackaging/tests/packaging_cases:tags_cases.bzl", "GET_SUPPORTED_CASES")
 load(
@@ -269,6 +270,10 @@ def _conformance_ranges(env):
         got = ranges.from_bounds(lower, upper, include_lower = include_lower, include_upper = include_upper)
         _check_class(failures, by_range, by_class, name, got, cls)
         _membership(failures, name, got, [c == "T" for c in row.elems()], candidates)
+
+    for i, versions, cls in SNAPPED:
+        name = "snap_bounds({}, {})".format(RANGE_SPECS[i][0], versions)
+        _check_class(failures, by_range, by_class, name, ranges.snap_bounds(got_ranges[i], versions), cls)
 
     _expect_no_failures(env, failures)
 

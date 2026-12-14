@@ -256,6 +256,65 @@ def _from_bounds(
         return _EMPTY
     return _segment(lower_key, lower_inclusive, upper_key, upper_inclusive)
 
+def _below(key, lower, lower_inclusive):
+    """Checks if a version key is below a lower bound."""
+    if lower == None:
+        return False
+    return key < lower or (key == lower and not lower_inclusive)
+
+def _above(key, upper, upper_inclusive):
+    """Checks if a version key is above an upper bound."""
+    if upper == None:
+        return False
+    return key > upper or (key == upper and not upper_inclusive)
+
+def _snap_bounds(version_range, versions):
+    """Narrows the bounds of a range to the given versions.
+
+    This is `VersionRange.snap_bounds()`: each bound of a segment becomes the
+    first or the last of `versions` that is in the segment, e.g. the range
+    of `>=1.0,<2.0` snapped to `["1.2", "1.5", "1.8", "2.1"]` is the range
+    from `1.2` to `1.8`, both included. Unbounded ends and the segments that
+    contain none of `versions` stay the same.
+
+    The result is a subset of `version_range` that contains the same items
+    of `versions`, which makes it shorter to describe, e.g. in an error
+    message. Keep the original range to compare it with other ranges,
+    because the versions that are not in `versions` are lost.
+
+    Args:
+        version_range: A range, see `specifiers.to_range`.
+        versions: A list of version strings or structs returned by
+            `version.parse`, in any order. Fails if a string is not a valid
+            PEP 440 version.
+
+    Returns:
+        The snapped range.
+    """
+    keys = sorted([_parse(version).key for version in versions])
+    result = []
+    i = 0
+    for segment in version_range:
+        lower, lower_inclusive, upper, upper_inclusive = segment
+        for _ in range(len(keys) - i):
+            if not _below(keys[i], lower, lower_inclusive):
+                break
+            i += 1
+        start = i
+        for _ in range(len(keys) - i):
+            if _above(keys[i], upper, upper_inclusive):
+                break
+            i += 1
+        if start == i:
+            result.append(segment)
+            continue
+        if lower != None:
+            lower, lower_inclusive = keys[start], True
+        if upper != None:
+            upper, upper_inclusive = keys[i - 1], True
+        result.extend(_segment(lower, lower_inclusive, upper, upper_inclusive))
+    return tuple(result)
+
 def _lower_key(segment):
     """Returns the key to sort the segments by their lower bounds."""
     if segment[0] == None:
@@ -577,5 +636,6 @@ ranges = struct(
     is_superset = _is_superset,
     relation = _relation,
     singleton = _singleton,
+    snap_bounds = _snap_bounds,
     union = _union,
 )

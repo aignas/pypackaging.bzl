@@ -54,6 +54,9 @@ Aligns the library with `pypa/packaging` 26.4.
 - `ranges.from_bounds(lower, upper, include_lower, include_upper)` makes the
   range of the versions between two versions, like
   `VersionRange.from_bounds()` of `packaging` 26.4.
+- `ranges.snap_bounds(version_range, versions)` narrows the bounds of a range
+  to the known versions that it contains, like `VersionRange.snap_bounds()`
+  of `packaging` 26.4.
 
 ### Changed
 

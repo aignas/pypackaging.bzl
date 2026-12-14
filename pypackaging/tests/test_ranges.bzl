@@ -217,6 +217,27 @@ def _test_from_bounds_impl(env, _target):
             include_upper = include_upper,
         ))).equals(True)
 
+def _test_snap_bounds_impl(env, _target):
+    versions = ["2.1", "1.5", "1.2", "1.8"]
+    env.expect.that_bool(
+        ranges.snap_bounds(_to_range(">=1.0,<2.0"), versions) == ranges.from_bounds("1.2", "1.8"),
+    ).equals(True)
+
+    # The unbounded ends and the segments without any of the versions stay.
+    got = ranges.snap_bounds(_to_range("<1.0,>=3.0"), versions)
+    env.expect.that_bool(got == _to_range("<1.0,>=3.0")).equals(True)
+    got = ranges.snap_bounds(ranges.union(_to_range("<1.6"), _to_range(">=3")), versions)
+    env.expect.that_bool(got == ranges.union(ranges.from_bounds(None, "1.5"), _to_range(">=3"))).equals(True)
+
+    # The same items of the versions are in the snapped range.
+    snapped = ranges.snap_bounds(_to_range("~=1.1"), versions)
+    env.expect.that_collection(ranges.filter(snapped, versions)).contains_exactly(
+        ranges.filter(_to_range("~=1.1"), versions),
+    ).in_order()
+    env.expect.that_bool(ranges.is_subset(snapped, _to_range("~=1.1"))).equals(True)
+    env.expect.that_bool(ranges.snap_bounds(snapped, versions) == snapped).equals(True)
+    env.expect.that_bool(ranges.snap_bounds(ranges.empty(), versions) == ranges.empty()).equals(True)
+
 def _test_combine_impl(env, _target):
     # >=3.9,<3.13 and ==3.10.* or ==3.12.*
     supported = _to_range(">=3.9,<3.13")
@@ -255,6 +276,8 @@ def _failure_subject_impl(ctx):
         ranges.contains(ranges.full(), 3)
     elif ctx.attr.case == "from_bounds":
         ranges.from_bounds(upper = "not a version")
+    elif ctx.attr.case == "snap_bounds":
+        ranges.snap_bounds(ranges.full(), ["1.0", "not a version"])
     else:
         ranges.singleton("not a version")
     return []
@@ -268,6 +291,7 @@ _failure_subject = rule(
 _FAILURES = [
     ("contains", "version must be a string or a struct returned by version.parse, got int: 3"),
     ("from_bounds", "Invalid version: not a version"),
+    ("snap_bounds", "Invalid version: not a version"),
     ("singleton", "Invalid version: not a version"),
 ]
 
@@ -295,6 +319,7 @@ def ranges_test_suite(name):
             "test_ranges_relations": _test_relations_impl,
             "test_ranges_single_representation": _test_single_representation_impl,
             "test_ranges_singleton": _test_singleton_impl,
+            "test_ranges_snap_bounds": _test_snap_bounds_impl,
             "test_specifier_to_range": _test_to_range_impl,
         },
         extra_tests = failure_tests,

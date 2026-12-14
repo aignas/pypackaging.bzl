@@ -32,6 +32,7 @@ _PUBLIC_API = {
         "is_superset",
         "relation",
         "singleton",
+        "snap_bounds",
         "union",
     ],
     "requirements": ["parse", "to_string"],
@@ -114,6 +115,7 @@ def _test_keyword_arguments_impl(env, _target):
     env.expect.that_bool(p.ranges.relation(version_range = r, other = p.ranges.full()) == p.ranges.RangeRelation.SUBSET).equals(True)
     window = p.ranges.from_bounds(lower = "1.0", upper = "2.0", include_lower = False, include_upper = True)
     env.expect.that_bool(p.ranges.contains(window, "1.0.post1")).equals(True)
+    env.expect.that_bool(p.ranges.snap_bounds(version_range = window, versions = ["1.5"]) == p.ranges.singleton("1.5")).equals(True)
     env.expect.that_bool(p.ranges.union(version_range = r, other = p.ranges.complement(version_range = r)) == p.ranges.full()).equals(True)
     env.expect.that_bool(p.ranges.intersection(version_range = r, other = p.ranges.empty()) == p.ranges.empty()).equals(True)
     env.expect.that_bool(p.ranges.difference(version_range = r, other = r) == p.ranges.empty()).equals(True)
@@ -167,6 +169,9 @@ def _test_readme_examples_impl(env, _target):
     env.expect.that_bool(
         ranges.relation(supported, pypackaging.specifiers.set_to_range(pypackaging.specifiers.parse_set(">=3.12"))) ==
         ranges.RangeRelation.OVERLAPPING,
+    ).equals(True)
+    env.expect.that_bool(
+        ranges.snap_bounds(supported, ["3.8", "3.10", "3.12", "3.13"]) == ranges.from_bounds("3.10", "3.12"),
     ).equals(True)
 
     marker = pypackaging.markers.parse("python_version >= '3.8' and sys_platform == 'linux'")

@@ -71,6 +71,10 @@ def _check_ranges():
         ranges.relation(supported, specifiers.set_to_range(specifiers.parse_set(">=1.5"))) == ranges.RangeRelation.OVERLAPPING,
         "'>=1.0,<2' overlaps '>=1.5'",
     )
+    _check(
+        ranges.snap_bounds(supported, ["0.9", "1.2", "1.8"]) == ranges.from_bounds("1.2", "1.8"),
+        "'>=1.0,<2' snapped to 1.2 and 1.8",
+    )
 
 def _check_markers():
     markers = pypackaging.markers

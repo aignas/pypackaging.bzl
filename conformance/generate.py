@@ -280,6 +280,13 @@ _RANGE_RANDOM_PAIRS = 600
 _FROM_BOUNDS_LOWER = [None, "0.dev0", "1.0", "1.0+local", "3.13rc1", "3.13"]
 _FROM_BOUNDS_UPPER = [None, "0.dev0", "1.0", "1.0+local", "1.0.post0.dev0", "3.13"]
 
+# The versions that the ranges of _EXTRA_RANGE_SPECS are snapped to.
+_SNAP_VERSIONS = [
+    ["0.dev0", "0", "1.0", "3.9", "3.12.1", "3.13rc1", "3.13", "3.14", "4"],
+    ["3.13+local", "3.13.post0", "3.13.0.1", "3.12", "1!1.0"],
+    [],
+]
+
 # The arguments of `get_supported`: (version, platforms, impl, abis). There is
 # a single platform for each case, because how the Linux platforms of the
 # different libc implementations are combined is specific to the library.
@@ -754,6 +761,12 @@ def range_cases():
                         )
                     )
 
+    snapped = []
+    for spec in _EXTRA_RANGE_SPECS:
+        for versions in _SNAP_VERSIONS:
+            rng = to_range(spec).snap_bounds(versions)
+            snapped.append((specs.index(spec), versions, cls(rng)))
+
     return "".join(
         [
             _HEADER.format(version=packaging.__version__),
@@ -786,6 +799,11 @@ def range_cases():
                 from_bounds,
                 "(lower, upper, include_lower, include_upper, class, T/F for each of\n"
                 "# RANGE_VERSIONS)",
+            ),
+            _list(
+                "SNAPPED",
+                snapped,
+                "(index of RANGE_SPECS, versions, class of the range snapped to them)",
             ),
         ]
     )
