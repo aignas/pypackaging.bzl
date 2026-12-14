@@ -23,6 +23,7 @@ _PUBLIC_API = {
         "difference",
         "empty",
         "filter",
+        "from_bounds",
         "full",
         "intersection",
         "is_disjoint",
@@ -111,6 +112,8 @@ def _test_keyword_arguments_impl(env, _target):
     env.expect.that_bool(p.ranges.is_disjoint(version_range = r, other = p.ranges.complement(version_range = r))).equals(True)
     env.expect.that_bool(p.ranges.is_empty(version_range = r)).equals(False)
     env.expect.that_bool(p.ranges.relation(version_range = r, other = p.ranges.full()) == p.ranges.RangeRelation.SUBSET).equals(True)
+    window = p.ranges.from_bounds(lower = "1.0", upper = "2.0", include_lower = False, include_upper = True)
+    env.expect.that_bool(p.ranges.contains(window, "1.0.post1")).equals(True)
     env.expect.that_bool(p.ranges.union(version_range = r, other = p.ranges.complement(version_range = r)) == p.ranges.full()).equals(True)
     env.expect.that_bool(p.ranges.intersection(version_range = r, other = p.ranges.empty()) == p.ranges.empty()).equals(True)
     env.expect.that_bool(p.ranges.difference(version_range = r, other = r) == p.ranges.empty()).equals(True)

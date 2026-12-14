@@ -51,6 +51,9 @@ Aligns the library with `pypa/packaging` 26.4.
   like `VersionRange.relation()` of `packaging` 26.4, with one pass over the
   ranges. `is_subset`, `is_superset` and `is_disjoint` use the same pass
   instead of building the difference or the intersection.
+- `ranges.from_bounds(lower, upper, include_lower, include_upper)` makes the
+  range of the versions between two versions, like
+  `VersionRange.from_bounds()` of `packaging` 26.4.
 
 ### Changed
 

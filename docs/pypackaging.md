@@ -443,6 +443,41 @@ Returns the versions that are in a range.
 The items of `versions` that are in the range, in order.
 
 
+<a id="pypackaging.ranges.from_bounds"></a>
+
+## pypackaging.ranges.from_bounds
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.ranges.from_bounds(<a href="#pypackaging.ranges.from_bounds-lower">lower</a>, <a href="#pypackaging.ranges.from_bounds-upper">upper</a>, <a href="#pypackaging.ranges.from_bounds-include_lower">include_lower</a>, <a href="#pypackaging.ranges.from_bounds-include_upper">include_upper</a>)
+</pre>
+
+Returns the range of the versions between two bounds.
+
+This is `VersionRange.from_bounds()`: the bounds are compared with the
+PEP 440 order of the versions only, without the exclusions of the
+specifiers. E.g. unlike `>1.0,<=2.0`, the range from `1.0` (excluded) to
+`2.0` contains `1.0.post1` and `1.0+local`, but not `2.0+local`.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.ranges.from_bounds-lower"></a>lower |  The lower version: a string or a struct returned by `version.parse`, or None for no lower bound.   |  `None` |
+| <a id="pypackaging.ranges.from_bounds-upper"></a>upper |  The upper version, or None for no upper bound.   |  `None` |
+| <a id="pypackaging.ranges.from_bounds-include_lower"></a>include_lower |  Whether the range contains `lower`. Ignored if `lower` is None.   |  `True` |
+| <a id="pypackaging.ranges.from_bounds-include_upper"></a>include_upper |  Whether the range contains `upper`. Ignored if `upper` is None.   |  `True` |
+
+**RETURNS**
+
+The range. It is empty if `lower` is above `upper`, or if they are
+  equal and either of them is excluded, and it is `full()` without
+  bounds.
+
+
 <a id="pypackaging.ranges.full"></a>
 
 ## pypackaging.ranges.full

@@ -187,6 +187,36 @@ def _test_relation_impl(env, _target):
             ranges.is_disjoint(_to_range(spec), _to_range(other)),
         )
 
+def _test_from_bounds_impl(env, _target):
+    # Only the order of the versions, without the exclusions of `>` and `<=`.
+    window = ranges.from_bounds("1.0", "2.0", include_lower = False)
+    for v, want in [
+        ("1.0", False),
+        ("1.0+local", True),
+        ("1.0.post1", True),
+        ("2.0", True),
+        ("2.0+local", False),
+    ]:
+        env.expect.where(version = v).that_bool(ranges.contains(window, v)).equals(want)
+    env.expect.that_bool(ranges.contains(_to_range(">1.0,<=2.0"), "1.0.post1")).equals(False)
+
+    env.expect.that_bool(ranges.from_bounds() == ranges.full()).equals(True)
+    env.expect.that_bool(ranges.from_bounds("1.0", "1.0") == ranges.singleton("1.0")).equals(True)
+    env.expect.that_bool(ranges.from_bounds("1.0") == _to_range(">=1.0")).equals(True)
+    env.expect.that_bool(ranges.from_bounds("0.dev0") == ranges.full()).equals(True)
+    for lower, upper, include_lower, include_upper in [
+        ("2.0", "1.0", True, True),
+        ("1.0", "1.0", False, True),
+        ("1.0", "1.0", True, False),
+        (None, "0.dev0", True, False),
+    ]:
+        env.expect.where(lower = lower, upper = upper).that_bool(ranges.is_empty(ranges.from_bounds(
+            lower,
+            upper,
+            include_lower = include_lower,
+            include_upper = include_upper,
+        ))).equals(True)
+
 def _test_combine_impl(env, _target):
     # >=3.9,<3.13 and ==3.10.* or ==3.12.*
     supported = _to_range(">=3.9,<3.13")
@@ -223,6 +253,8 @@ def _test_not_ported_impl(env, _target):
 def _failure_subject_impl(ctx):
     if ctx.attr.case == "contains":
         ranges.contains(ranges.full(), 3)
+    elif ctx.attr.case == "from_bounds":
+        ranges.from_bounds(upper = "not a version")
     else:
         ranges.singleton("not a version")
     return []
@@ -235,6 +267,7 @@ _failure_subject = rule(
 # The calls that fail: (name, expected failure).
 _FAILURES = [
     ("contains", "version must be a string or a struct returned by version.parse, got int: 3"),
+    ("from_bounds", "Invalid version: not a version"),
     ("singleton", "Invalid version: not a version"),
 ]
 
@@ -256,6 +289,7 @@ def ranges_test_suite(name):
         tests = {
             "test_ranges_combine": _test_combine_impl,
             "test_ranges_contains": _test_contains_impl,
+            "test_ranges_from_bounds": _test_from_bounds_impl,
             "test_ranges_not_ported": _test_not_ported_impl,
             "test_ranges_relation": _test_relation_impl,
             "test_ranges_relations": _test_relations_impl,

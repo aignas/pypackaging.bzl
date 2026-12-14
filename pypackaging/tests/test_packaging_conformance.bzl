@@ -29,6 +29,7 @@ load(
 load(
     "//pypackaging/tests/packaging_cases:range_cases.bzl",
     "EMPTY_CLASS",
+    "FROM_BOUNDS",
     "FULL_CLASS",
     "RANGE_PAIRS",
     "RANGE_SPECS",
@@ -262,6 +263,12 @@ def _conformance_ranges(env):
         got_relation = ranges.relation(left, right)
         if got_relation != getattr(ranges.RangeRelation, relation):
             failures.append("relation of {}: got {}, want {}".format(name, got_relation.name, relation))
+
+    for lower, upper, include_lower, include_upper, cls, row in FROM_BOUNDS:
+        name = "from_bounds({}, {}, {}, {})".format(lower, upper, include_lower, include_upper)
+        got = ranges.from_bounds(lower, upper, include_lower = include_lower, include_upper = include_upper)
+        _check_class(failures, by_range, by_class, name, got, cls)
+        _membership(failures, name, got, [c == "T" for c in row.elems()], candidates)
 
     _expect_no_failures(env, failures)
 

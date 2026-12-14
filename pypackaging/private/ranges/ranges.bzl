@@ -205,10 +205,56 @@ def _singleton(version):
     Returns:
         The range of `version`.
     """
+    v = _parse(version)
+    return _segment(v.key, True, v.key, True)
+
+def _parse(version):
+    """Returns the parsed version, failing if it is an invalid string."""
     v = _coerce(version)
     if v == None:
         fail("Invalid version: {}".format(version))
-    return _segment(v.key, True, v.key, True)
+    return v
+
+def _from_bounds(
+        lower = None,
+        upper = None,
+        include_lower = True,
+        include_upper = True):
+    """Returns the range of the versions between two bounds.
+
+    This is `VersionRange.from_bounds()`: the bounds are compared with the
+    PEP 440 order of the versions only, without the exclusions of the
+    specifiers. E.g. unlike `>1.0,<=2.0`, the range from `1.0` (excluded) to
+    `2.0` contains `1.0.post1` and `1.0+local`, but not `2.0+local`.
+
+    Args:
+        lower: The lower version: a string or a struct returned by
+            `version.parse`, or None for no lower bound.
+        upper: The upper version, or None for no upper bound.
+        include_lower: Whether the range contains `lower`. Ignored if `lower`
+            is None.
+        include_upper: Whether the range contains `upper`. Ignored if `upper`
+            is None.
+
+    Returns:
+        The range. It is empty if `lower` is above `upper`, or if they are
+        equal and either of them is excluded, and it is `full()` without
+        bounds.
+    """
+    lower_key, lower_inclusive = None, False
+    if lower != None:
+        lower_key, lower_inclusive = _parse(lower).key, include_lower
+    upper_key, upper_inclusive = None, False
+    if upper != None:
+        upper_key, upper_inclusive = _parse(upper).key, include_upper
+    if _is_empty_segment(
+        lower_key,
+        lower_inclusive,
+        upper_key,
+        upper_inclusive,
+    ):
+        return _EMPTY
+    return _segment(lower_key, lower_inclusive, upper_key, upper_inclusive)
 
 def _lower_key(segment):
     """Returns the key to sort the segments by their lower bounds."""
@@ -522,6 +568,7 @@ ranges = struct(
     difference = _difference,
     empty = _empty,
     filter = _filter,
+    from_bounds = _from_bounds,
     full = _full,
     intersection = _intersection,
     is_disjoint = _is_disjoint,

@@ -275,6 +275,11 @@ _EXTRA_RANGE_SPECS = [
 # addition to every pair of the ranges of the specifiers above.
 _RANGE_RANDOM_PAIRS = 600
 
+# The bounds of `VersionRange.from_bounds`: every lower and upper bound is
+# combined with the 4 combinations of whether they are included.
+_FROM_BOUNDS_LOWER = [None, "0.dev0", "1.0", "1.0+local", "3.13rc1", "3.13"]
+_FROM_BOUNDS_UPPER = [None, "0.dev0", "1.0", "1.0+local", "1.0.post0.dev0", "3.13"]
+
 # The arguments of `get_supported`: (version, platforms, impl, abis). There is
 # a single platform for each case, because how the Linux platforms of the
 # different libc implementations are combined is specific to the library.
@@ -726,6 +731,29 @@ def range_cases():
             )
         )
 
+    from_bounds = []
+    for lower in _FROM_BOUNDS_LOWER:
+        for upper in _FROM_BOUNDS_UPPER:
+            for include_lower in [True, False]:
+                for include_upper in [True, False]:
+                    rng = VersionRange.from_bounds(
+                        lower,
+                        upper,
+                        include_lower=include_lower,
+                        include_upper=include_upper,
+                        prereleases=True,
+                    )
+                    from_bounds.append(
+                        (
+                            lower,
+                            upper,
+                            include_lower,
+                            include_upper,
+                            cls(rng),
+                            _range_rows(rng, range_versions),
+                        )
+                    )
+
     return "".join(
         [
             _HEADER.format(version=packaging.__version__),
@@ -752,6 +780,12 @@ def range_cases():
                 "(index of RANGE_SPECS, index of RANGE_SPECS, class of the union, class of\n"
                 "# the intersection, class of the difference, T/F for is_subset, is_superset\n"
                 "# and is_disjoint, the name of the relation)",
+            ),
+            _list(
+                "FROM_BOUNDS",
+                from_bounds,
+                "(lower, upper, include_lower, include_upper, class, T/F for each of\n"
+                "# RANGE_VERSIONS)",
             ),
         ]
     )
