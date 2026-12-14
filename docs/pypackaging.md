@@ -14,8 +14,7 @@ pypackaging.markers.evaluate(<a href="#pypackaging.markers.evaluate-markers">mar
 
 Evaluates a parsed marker expression against an environment.
 
-Semantics follow `packaging.markers.Marker.evaluate` (packaging 26.3, plus
-set-of-extras evaluation from pypa/packaging#1438):
+Semantics follow `packaging.markers.Marker.evaluate` (packaging 26.4):
 
 - `python_version`, `python_full_version`, `implementation_version` and
   `platform_release` are compared as PEP 440 versions when `op + value` is a
@@ -33,10 +32,11 @@ set-of-extras evaluation from pypa/packaging#1438):
 There is no default environment: every variable the marker references must
 be present, except `extra`, which defaults to "" (None and empty
 collections are also treated as ""). Callers must supply `extras` /
-`dependency_groups` (as lists/sets of strings) when markers use them.
+`dependency_groups` (as lists/sets of strings) when markers use them; a
+string value for them fails.
 
 `environment["extra"]` may also be a list, tuple, or set of strings
-representing all active extras (matching pypa/packaging#1438). Each element
+representing all active extras (matching packaging 26.4). Each element
 is normalized. `extra == X` and `X == extra` are True iff X is in the set;
 `!=` is True iff it is not. An empty collection behaves like `""` (no extra
 selected). Any operator other than `==` and `!=` on a non-empty collection
@@ -162,7 +162,7 @@ pypackaging.markers.parse(<a href="#pypackaging.markers.parse-marker_str">marker
 Parses a PEP 508 marker string into an AST-like structure.
 
 The grammar, error conditions and value processing follow
-`packaging.markers.Marker` (packaging 26.3): quoted strings are decoded like
+`packaging.markers.Marker` (packaging 26.4): quoted strings are decoded like
 Python string literals (`\N{...}` escapes are not supported), dotted
 variable names are mapped to their underscore form, `python_implementation`
 is an alias for `platform_python_implementation`, and values compared
@@ -275,7 +275,7 @@ pypackaging.requirements.parse(<a href="#pypackaging.requirements.parse-req_str"
 Parses a PEP 508 requirement (dependency specifier) string.
 
 Accepts and rejects exactly what `packaging.requirements.Requirement`
-(packaging 26.3) does, failing with an upstream-style message that shows
+(packaging 26.4) does, failing with an upstream-style message that shows
 the input and a caret at the error position.
 
 Differences from upstream's `Requirement` object:
@@ -613,7 +613,7 @@ Differences from pip, all because this runs at analysis time without a
 host interpreter:
 
 * `manylinux_X_Y_<arch>`, legacy `manylinux1/2010/2014_<arch>` and
-  `musllinux_X_Y_<arch>` are fully expanded, as packaging 26.3 does for the
+  `musllinux_X_Y_<arch>` are fully expanded, as packaging 26.4 does for the
   host platform in `_linux_platforms()`: native `linux_<arch>` first, then
   every older glibc/musl version with legacy aliases and `armv8l` ->
   `armv7l` fallback. pip only maps `manylinux2014` -> `manylinux2010`/
@@ -664,7 +664,7 @@ duplicates, in the order the components appear in the tag. Tag structs
 have `interpreter`, `abi` and `platform` fields, are lowercased like
 packaging's `Tag`, and compare equal by value.
 
-Like packaging 26.3, empty components (e.g. `py3--any`, `py3-none-any.`)
+Like packaging 26.4, empty components (e.g. `py3--any`, `py3-none-any.`)
 and non-identifier interpreter tags (e.g. `2-none-any`) fail.
 
 
@@ -839,7 +839,7 @@ pypackaging.utils.is_normalized_name(<a href="#pypackaging.utils.is_normalized_n
 Check if a name is already normalized.
 
 A normalized name is lowercase ASCII letters and digits separated by
-single `-` (matching packaging 26.3).
+single `-` (matching packaging 26.4).
 
 
 **PARAMETERS**

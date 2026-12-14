@@ -1,7 +1,7 @@
 """PEP 440 Version handling.
 
 Derived from pypa/packaging: packaging/version.py (Apache 2.0 / BSD).
-Baseline: pypa/packaging 26.3
+Baseline: pypa/packaging 26.4
 
 Differences from `packaging.version.Version`:
 
@@ -242,6 +242,33 @@ def contains_whitespace(s):
         if ws in s:
             return True
     return False
+
+def find_whitespace(s, start = 0):
+    """Returns the index of the first character that Python's `\\s` matches.
+
+    Args:
+        s: The string to search.
+        start: The index to start the search at.
+
+    Returns:
+        The index of the first ASCII or UTF-8 encoded Unicode whitespace
+        character at or after `start`, or -1 if there is none.
+    """
+    n = len(s)
+    end = n
+    for ws in _ASCII_WHITESPACE:
+        i = s.find(ws, start, end)
+        if i != -1:
+            end = i
+    for b in _UNICODE_WS_LEAD_BYTES:
+        if s.find(b, start, end) == -1:
+            continue
+        for ws in _UNICODE_WHITESPACE:
+            i = s.find(ws, start, end)
+            if i != -1:
+                end = i
+        break
+    return end if end < n else -1
 
 def whitespace_len_at(s, pos):
     """Returns the length of the whitespace character at `s[pos]`, or 0.

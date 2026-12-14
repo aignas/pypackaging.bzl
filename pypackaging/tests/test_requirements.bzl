@@ -112,7 +112,7 @@ _MARKERS = [
 
 _WHITESPACES = ["", " ", "\t"]
 
-# (input, expected message): packaging 26.3 error messages with "Invalid requirement: " prefix.
+# (input, expected message): packaging 26.4 error messages with "Invalid requirement: " prefix.
 _INVALID_REQUIREMENTS = [
     ("", "Invalid requirement: Expected package name at the start of dependency specifier\n    \n    ^"),
     (" ", "Invalid requirement: Expected package name at the start of dependency specifier\n     \n     ^"),
@@ -179,6 +179,14 @@ _INVALID_REQUIREMENTS = [
     ("foo==1.0+abc.*", "Invalid requirement: .* suffix cannot be used with pre-release, post-release, dev or local versions\n    foo==1.0+abc.*\n       ~~~~~~~~~~^"),
     ("foo<=1..0", "Invalid requirement: Expected comma (within version specifier), semicolon (after version specifier) or end\n    foo<=1..0\n       ~~~^"),
     ("foo===abc,def", "Invalid requirement: Invalid specifier: def"),
+    # `===` needs a version (packaging 26.4).
+    ("foo===", "Invalid requirement: Expected semicolon (after name with no version specifier) or end\n    foo===\n       ^"),
+    ("foo === ", "Invalid requirement: Expected semicolon (after name with no version specifier) or end\n    foo === \n        ^"),
+    ("foo (=== )", "Invalid requirement: Expected matching RIGHT_PARENTHESIS for LEFT_PARENTHESIS, after version specifier\n    foo (=== )\n        ~^"),
+    ("foo=== ; python_version >= \"3\"", "Invalid requirement: Expected semicolon (after name with no version specifier) or end\n    foo=== ; python_version >= \"3\"\n       ^"),
+    ("foo>=1,===", "Invalid requirement: Expected comma (within version specifier), semicolon (after version specifier) or end\n    foo>=1,===\n       ~~~~^"),
+    ("foo===,>=1", "Invalid requirement: Invalid specifier: ==="),
+    ("foo===x,===", "Invalid requirement: Invalid specifier: ==="),
     ("foo\r", "Invalid requirement: Expected semicolon (after name with no version specifier) or end\n    foo\r\n       ^"),
     ("foo ==1 \n", "Invalid requirement: Expected comma (within version specifier), semicolon (after version specifier) or end\n    foo ==1 \n\n        ~~~~^"),
     ("foo>=1.0,\n<2", "Invalid requirement: Expected comma (within version specifier), semicolon (after version specifier) or end\n    foo>=1.0,\n<2\n       ~~~~~~^"),
@@ -187,6 +195,13 @@ _INVALID_REQUIREMENTS = [
     ("foo>=1.0 @ https://x", "Invalid requirement: Expected comma (within version specifier), semicolon (after version specifier) or end\n    foo>=1.0 @ https://x\n       ~~~~~~^"),
     ("foo (>=1.0) @ https://x", "Invalid requirement: Expected comma (within version specifier), semicolon (after version specifier) or end\n    foo (>=1.0) @ https://x\n        ~~~~~~~~^"),
     ("foo @ https://x @ y", "Invalid requirement: Expected semicolon (after URL and whitespace) or end\n    foo @ https://x @ y\n          ~~~~~~~~~~^"),
+    # Any whitespace ends a URL (packaging 26.4).
+    ("name @ https://example.com/name.whl\nevil==1", "Invalid requirement: Expected whitespace after URL\n    name @ https://example.com/name.whl\nevil==1\n                                       ^"),
+    ("name @ https://example.com/name.whl\revil==1", "Invalid requirement: Expected whitespace after URL\n    name @ https://example.com/name.whl\revil==1\n                                       ^"),
+    ("name @ https://example.com/na\302\240me.whl", "Invalid requirement: Expected whitespace after URL\n    name @ https://example.com/na\302\240me.whl\n                                 ^"),
+    ("name @ https://x\302\240; os_name == 'a'", "Invalid requirement: Expected whitespace after URL\n    name @ https://x\302\240; os_name == 'a'\n                    ^"),
+    # Nesting is limited like upstream (packaging 26.4).
+    ("name; " + "(" * 201 + "os_name == 'a'" + ")" * 201, "Invalid requirement: Marker expression is nested more than 200 levels deep"),
     # Empty or invalid markers.
     ("foo;", "Invalid requirement: Expected a marker variable or quoted string\n    foo;\n        ^"),
     ("foo ;", "Invalid requirement: Expected a marker variable or quoted string\n    foo ;\n         ^"),
@@ -333,13 +348,8 @@ def _test_parse_requirement_grammar_impl(env, _target):
     env.expect.that_str(req.req_str).equals("foo @ https://x/\303\240")
     env.expect.that_str(requirements.to_string(req)).equals("foo @ https://x/\303\240")
 
-    # `===` with an empty version is a valid specifier.
-    req = requirements.parse("foo===")
-    env.expect.that_str(req.specifier.specs[0].operator).equals("===")
-    env.expect.that_str(req.specifier.specs[0].version).equals("")
-
 def _test_parse_requirement_specifier_tokens_impl(env, _target):
-    # Expected values are from packaging 26.3.
+    # Expected values are from packaging 26.4.
     cases = [
         ("foo>=1!2.0", [(">=", "1!2.0")]),
         ("foo==1.0.*", [("==", "1.0.*")]),
@@ -356,6 +366,13 @@ def _test_parse_requirement_specifier_tokens_impl(env, _target):
         ("foo==V1.0", [("==", "V1.0")]),
         ("foo==1.0-1", [("==", "1.0-1")]),
         ("foo==1.0_post-1", [("==", "1.0_post-1")]),
+        # The list is split on commas first, so `===` ends at a comma.
+        ("foo===bar===", [("===", "bar===")]),
+        ("foo===abc,>= 1", [("===", "abc"), (">=", "1")]),
+        ("foo===abc, >=1", [("===", "abc"), (">=", "1")]),
+        ("foo===abc , != 1.0", [("===", "abc"), ("!=", "1.0")]),
+        ("foo (===abc,>= 1)", [("===", "abc"), (">=", "1")]),
+        ("foo===abc,>= 1 ; os_name == 'a'", [("===", "abc"), (">=", "1")]),
     ]
     for s, expected in cases:
         specs = requirements.parse(s).specifier.specs
@@ -394,7 +411,7 @@ def _test_parse_requirement_marker_str_impl(env, _target):
         env.expect.where(req = s).that_str(requirements.parse(s).marker_str).equals(expected)
 
 def _test_requirement_to_string_impl(env, _target):
-    # Expected values are `str(packaging.requirements.Requirement(...))` (26.3).
+    # Expected values are `str(packaging.requirements.Requirement(...))` (26.4).
     cases = [
         ("packaging", "packaging"),
         ("Foo_Bar[B,a,b]>=1;extra=='X_y'", "Foo_Bar[B,a,b]>=1; extra == \"x-y\""),

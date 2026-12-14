@@ -1,7 +1,7 @@
 """PEP 440 Version Specifiers.
 
 Derived from pypa/packaging: packaging/specifiers.py (Apache 2.0 / BSD).
-Baseline: pypa/packaging 26.3
+Baseline: pypa/packaging 26.4
 
 Differences from `packaging.specifiers`:
 
@@ -65,7 +65,9 @@ def _try_parse_stripped_specifier(stripped):
         return None
     if stripped[:3] == "===":
         version = lstrip_whitespace(stripped[3:])
-        if ";" in version or ")" in version or contains_whitespace(version):
+        if not version or ";" in version or ")" in version:
+            return None
+        if contains_whitespace(version):
             return None
         return struct(operator = "===", version = version, parsed_version = None)
 
@@ -136,13 +138,15 @@ def match_specifier_token(s):
         return 0, None
 
     if s[:3] == "===":
-        # ===\s*[^\s;)]*
+        # ===\s*[^\s;)]+
         rest = lstrip_whitespace(s[3:])
         end = 0
         for _ in range(len(rest)):
             if rest[end] in ";)" or whitespace_len_at(rest, end):
                 break
             end += 1
+        if not end:
+            return 0, None
         spec = struct(operator = "===", version = rest[:end], parsed_version = None)
         return len(s) - len(rest) + end, spec
 

@@ -8,6 +8,29 @@ While the version is 0.x, breaking changes are released as minor versions.
 
 ## [Unreleased]
 
+Aligns the library with `pypa/packaging` 26.4.
+
+### Breaking changes
+
+- `specifiers.parse`, `specifiers.parse_set` and `requirements.parse` reject
+  `===` without a version, e.g. `===` or `foo===` (`pypa/packaging#1430`).
+- `requirements.parse` ends a URL at any whitespace, including line breaks and
+  Unicode whitespace such as U+00A0, and then requires a space or a tab
+  (`pypa/packaging#1379`).
+- `markers.parse` and `requirements.parse` fail for parentheses that are
+  nested more than 200 levels deep (`pypa/packaging#1450`).
+- `markers.evaluate` and `markers.evaluate_partial` fail when `extras` or
+  `dependency_groups` is a string instead of a collection
+  (`pypa/packaging#1507`).
+- `utils.parse_wheel_filename` rejects a build tag that contains a line feed
+  (`pypa/packaging#1427`).
+
+### Fixed
+
+- `requirements.parse` parses the whole specifier list as a specifier set
+  first, so an `===` version ends at a comma and `foo===abc,>= 1` is valid
+  (`pypa/packaging#1531`).
+
 ### Added
 
 - `markers.VARIABLES` is the sorted tuple of the canonical marker variable

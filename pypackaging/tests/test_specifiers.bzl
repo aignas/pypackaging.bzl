@@ -484,12 +484,15 @@ _INVALID_SPECIFIERS = [
     ("spec", "===foo\302\205bar"),
     ("spec", "===a\342\200\203b"),
     ("spec", "===a\343\200\200b"),
+    # `===` needs a version (packaging 26.4).
+    ("spec", "==="),
+    ("spec", "=== "),
+    ("set", ">=1,==="),
 ]
 
 def _test_parse_specifier_edge_cases_impl(env, _target):
     for spec_str, operator, version in [
         ("====1", "===", "=1"),
-        ("===", "===", ""),
         ("=== foo", "===", "foo"),
         ("===a\342\200\213b", "===", "a\342\200\213b"),  # U+200B is not whitespace
         ("==\302\2401.0", "==", "1.0"),
