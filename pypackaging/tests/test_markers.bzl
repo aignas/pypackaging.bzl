@@ -561,6 +561,7 @@ def _test_marker_try_parse_impl(env, _target):
     for src in [
         "os_name == or python_version and sys_platform",
         "os_name == 'a' and (python_version >= or os_name)",
+        "(" * 205 + "os_name == 'a'" + ")" * 205,
     ]:
         env.expect.where(marker = src).that_bool(
             markers.try_parse(src) == None,

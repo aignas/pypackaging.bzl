@@ -436,7 +436,8 @@ def _requirement_replace(
         url: The new URL, or None (or "") to remove it.
         extras: The new list of extra names.
         specifier: The new specifier set: a struct returned by
-            `specifiers.parse_set`, or what `specifiers.parse_set` accepts.
+            `specifiers.parse_set`, what `specifiers.parse_set` accepts, or
+            None to remove it.
         marker: The new marker: a tree returned by `markers.parse`, a marker
             string, or None to remove it.
 
@@ -452,7 +453,7 @@ def _requirement_replace(
     new_specifier = req.specifier
     if specifier != _UNSET:
         new_specifier = specifier
-        if type(specifier) != "struct":
+        if specifier != None and type(specifier) != "struct":
             new_specifier = parse_specifier_set(specifier)
 
     new_marker = req.marker

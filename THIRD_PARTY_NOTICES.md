@@ -9,8 +9,8 @@ below. Their copyright notices and license texts are reproduced here and in
 
 - Project: <https://github.com/pypa/packaging>
 - Version: 26.4
-- Used in: `pypackaging/private/` (versions, specifiers, markers,
-  requirements, tags, utils)
+- Used in: `pypackaging/private/` (versions, specifiers, ranges, markers,
+  requirements, tags, utils) and `perf/pubgrub.bzl`
 - Copyright: Copyright (c) Donald Stufft and individual contributors.
 - License: dual-licensed under the Apache License, Version 2.0 **or** the BSD
   2-Clause License, at your option. The upstream license files are reproduced

@@ -873,7 +873,9 @@ def prepare_environment(environment):
 
     Args:
         environment: A dict of marker variable names to values, as for
-            `evaluate`. It is copied, so later changes to it are not seen.
+            `evaluate`. The dict is shallow-copied, so replacing keys later
+            is not seen, while mutable collection values (such as `extras`
+            or `dependency_groups`) are shared with the caller.
 
     Returns:
         An opaque struct to pass to `evaluate_prepared`, as many times as

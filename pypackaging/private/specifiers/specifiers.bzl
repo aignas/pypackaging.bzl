@@ -18,7 +18,7 @@ Differences from `packaging.specifiers`:
 * `===` compares case-insensitively using ASCII case folding only.
 * `parse` and `parse_set` fail on invalid input, since Starlark has no
   exceptions.
-* `to_range` and `set_to_range` are `Specifier.to_range()` and
+* `to_range` and `set_to_range` are the single-specifier and set forms of
   `SpecifierSet.to_range()` with `prereleases=True`, and return None for
   `===`, see the `ranges` module.
 """
@@ -123,11 +123,11 @@ def parse_specifier(spec_str):
 def specifier_to_range(spec):
     """Returns the set of versions that a specifier matches.
 
-    This is `Specifier.to_range()` of upstream with `prereleases=True`: the
-    range contains a version if and only if `contains(spec, version,
-    prereleases = True)` is True, which is how environment markers compare
-    versions. See the `ranges` module for the functions that combine and
-    compare ranges.
+    This is the single-specifier form of upstream's `SpecifierSet.to_range()`
+    with `prereleases=True`: the range contains a version if and only if
+    `contains(spec, version, prereleases = True)` is True, which is how
+    environment markers compare versions. See the `ranges` module for the
+    functions that combine and compare ranges.
 
     Args:
         spec: The specifier struct (see `parse`).

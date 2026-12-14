@@ -428,6 +428,11 @@ def _test_requirement_replace_impl(env, _target):
             {"url": "https://x", "specifier": ""},
             "requests[security] @ https://x ; python_version >= \"3\"",
         ),
+        (
+            {"url": "https://x", "specifier": None},
+            "requests[security] @ https://x ; python_version >= \"3\"",
+        ),
+        ({"specifier": None}, "requests[security]; python_version >= \"3\""),
     ]
     for kwargs, expected in cases:
         got = requirements.replace(req, **kwargs)

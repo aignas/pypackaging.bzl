@@ -248,7 +248,7 @@ variables (`python_version`, `python_full_version`,
 
 | Name  | Description | Default Value |
 | :------------- | :------------- | :------------- |
-| <a id="pypackaging.markers.prepare_environment-environment"></a>environment |  A dict of marker variable names to values, as for `evaluate`. It is copied, so later changes to it are not seen.   |  none |
+| <a id="pypackaging.markers.prepare_environment-environment"></a>environment |  A dict of marker variable names to values, as for `evaluate`. The dict is shallow-copied, so replacing keys later is not seen, while mutable collection values (such as `extras` or `dependency_groups`) are shared with the caller.   |  none |
 
 **RETURNS**
 
@@ -853,7 +853,7 @@ other fields.
 | <a id="pypackaging.requirements.replace-name"></a>name |  The new project name.   |  `struct(_pypackaging_unset = True)` |
 | <a id="pypackaging.requirements.replace-url"></a>url |  The new URL, or None (or "") to remove it.   |  `struct(_pypackaging_unset = True)` |
 | <a id="pypackaging.requirements.replace-extras"></a>extras |  The new list of extra names.   |  `struct(_pypackaging_unset = True)` |
-| <a id="pypackaging.requirements.replace-specifier"></a>specifier |  The new specifier set: a struct returned by `specifiers.parse_set`, or what `specifiers.parse_set` accepts.   |  `struct(_pypackaging_unset = True)` |
+| <a id="pypackaging.requirements.replace-specifier"></a>specifier |  The new specifier set: a struct returned by `specifiers.parse_set`, what `specifiers.parse_set` accepts, or None to remove it.   |  `struct(_pypackaging_unset = True)` |
 | <a id="pypackaging.requirements.replace-marker"></a>marker |  The new marker: a tree returned by `markers.parse`, a marker string, or None to remove it.   |  `struct(_pypackaging_unset = True)` |
 
 **RETURNS**
@@ -1213,11 +1213,11 @@ pypackaging.specifiers.to_range(<a href="#pypackaging.specifiers.to_range-spec">
 
 Returns the set of versions that a specifier matches.
 
-This is `Specifier.to_range()` of upstream with `prereleases=True`: the
-range contains a version if and only if `contains(spec, version,
-prereleases = True)` is True, which is how environment markers compare
-versions. See the `ranges` module for the functions that combine and
-compare ranges.
+This is the single-specifier form of upstream's `SpecifierSet.to_range()`
+with `prereleases=True`: the range contains a version if and only if
+`contains(spec, version, prereleases = True)` is True, which is how
+environment markers compare versions. See the `ranges` module for the
+functions that combine and compare ranges.
 
 
 **PARAMETERS**
