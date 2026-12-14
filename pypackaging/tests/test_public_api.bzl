@@ -42,6 +42,7 @@ _PUBLIC_API = {
         "parse",
         "parse_set",
         "prereleases",
+        "replace",
         "set_contains",
         "set_filter",
         "set_prereleases",
@@ -102,6 +103,7 @@ def _test_keyword_arguments_impl(env, _target):
     env.expect.that_collection(p.specifiers.filter(spec = spec, versions = ["1.1"], prereleases = None)).contains_exactly(["1.1"])
     env.expect.that_collection(p.specifiers.set_filter(spec_set = spec_set, versions = ["1.1"], prereleases = None)).contains_exactly(["1.1"])
     env.expect.that_bool(p.specifiers.prereleases(spec = spec)).equals(False)
+    env.expect.that_str(p.specifiers.replace(spec = spec, operator = "<", version = "2").version).equals("2")
     env.expect.that_bool(p.specifiers.set_prereleases(spec_set = spec_set) == None).equals(True)
 
     r = p.specifiers.to_range(spec = spec)

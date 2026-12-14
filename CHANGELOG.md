@@ -60,6 +60,9 @@ Aligns the library with `pypa/packaging` 26.4.
 - `specifiers.parse_set` also takes a list or a tuple of specifier strings
   and structs, like `SpecifierSet([...])` of `packaging` 26.4
   (`pypa/packaging#1485`).
+- `specifiers.replace(spec, operator, version)` returns a specifier with the
+  given parts replaced, like `Specifier.__replace__` of `packaging` 26.4
+  (`pypa/packaging#1377`).
 
 ### Changed
 

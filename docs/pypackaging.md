@@ -980,6 +980,37 @@ and otherwise whether the specifier's version is a pre-release.
 True, False, or None.
 
 
+<a id="pypackaging.specifiers.replace"></a>
+
+## pypackaging.specifiers.replace
+
+<pre>
+load("@pypackaging.bzl", "pypackaging")
+
+pypackaging.specifiers.replace(<a href="#pypackaging.specifiers.replace-spec">spec</a>, <a href="#pypackaging.specifiers.replace-operator">operator</a>, <a href="#pypackaging.specifiers.replace-version">version</a>)
+</pre>
+
+Returns a specifier with the given parts replaced.
+
+This is `Specifier.__replace__` of `packaging` 26.4 without the
+`prereleases` argument, which the specifier structs do not have. The
+result is parsed again, so an invalid combination fails like `parse`.
+
+
+**PARAMETERS**
+
+
+| Name  | Description | Default Value |
+| :------------- | :------------- | :------------- |
+| <a id="pypackaging.specifiers.replace-spec"></a>spec |  The specifier struct.   |  none |
+| <a id="pypackaging.specifiers.replace-operator"></a>operator |  The new operator, or None to keep the current one.   |  `None` |
+| <a id="pypackaging.specifiers.replace-version"></a>version |  The new version string, or None to keep the current one.   |  `None` |
+
+**RETURNS**
+
+`spec` itself if nothing changes, otherwise a new specifier struct.
+
+
 <a id="pypackaging.specifiers.set_contains"></a>
 
 ## pypackaging.specifiers.set_contains

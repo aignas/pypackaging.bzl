@@ -144,6 +144,27 @@ def specifier_to_range(spec):
         spec.version.endswith(".*"),
     )
 
+def replace_specifier(spec, operator = None, version = None):
+    """Returns a specifier with the given parts replaced.
+
+    This is `Specifier.__replace__` of `packaging` 26.4 without the
+    `prereleases` argument, which the specifier structs do not have. The
+    result is parsed again, so an invalid combination fails like `parse`.
+
+    Args:
+        spec: The specifier struct.
+        operator: The new operator, or None to keep the current one.
+        version: The new version string, or None to keep the current one.
+
+    Returns:
+        `spec` itself if nothing changes, otherwise a new specifier struct.
+    """
+    new_operator = spec.operator if operator == None else operator
+    new_version = spec.version if version == None else version
+    if new_operator == spec.operator and new_version == spec.version:
+        return spec
+    return parse_specifier(new_operator + new_version)
+
 def match_specifier_token(s):
     """Matches packaging's SPECIFIER token at the start of `s`.
 
@@ -592,6 +613,7 @@ specifiers = struct(
     contains = specifier_contains,
     filter = specifier_filter,
     prereleases = specifier_prereleases,
+    replace = replace_specifier,
     parse_set = parse_specifier_set,
     set_contains = specifier_set_contains,
     set_filter = specifier_set_filter,
