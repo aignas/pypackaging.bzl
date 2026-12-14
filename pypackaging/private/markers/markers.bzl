@@ -22,25 +22,28 @@ _WS = " \t"
 # letters and digits that can legitimately appear next to a token.
 _ASCII_WORD_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
 
+# The canonical names of the marker variables, sorted.
+VARIABLES = (
+    "dependency_groups",
+    "extra",
+    "extras",
+    "implementation_name",
+    "implementation_version",
+    "os_name",
+    "platform_machine",
+    "platform_python_implementation",
+    "platform_release",
+    "platform_system",
+    "platform_version",
+    "python_full_version",
+    "python_version",
+    "sys_platform",
+)
+
 # Pre-allocated variable nodes.
 _VAR_NODES = {
     name: struct(type = "variable", value = name)
-    for name in (
-        "dependency_groups",
-        "extra",
-        "extras",
-        "implementation_name",
-        "implementation_version",
-        "os_name",
-        "platform_machine",
-        "platform_python_implementation",
-        "platform_release",
-        "platform_system",
-        "platform_version",
-        "python_full_version",
-        "python_version",
-        "sys_platform",
-    )
+    for name in VARIABLES
 }
 
 # The spellings of the variables, keyed by the first character. A match must
@@ -524,14 +527,31 @@ def _parse_marker(marker_str, errors):
 # Serialization (upstream `str(Marker)`)
 # ---------------------------------------------------------------------------
 
+# The characters that `parse` does not accept as they are in a quoted string,
+# and their escape sequences. The backslash is first, so that the backslashes
+# of the other escape sequences are not escaped again.
+_ESCAPES = (
+    ("\\", "\\\\"),
+    ("\n", "\\n"),
+    ("\r", "\\r"),
+    ("\000", "\\x00"),
+)
+
 def _format_node(node):
-    if node.type == "string":
-        if "\"" not in node.value:
-            return "\"" + node.value + "\""
-        if "'" not in node.value:
-            return "'" + node.value + "'"
-        fail("Cannot serialize marker value containing both quote characters: {}".format(repr(node.value)))
-    return node.value
+    if node.type != "string":
+        return node.value
+    value = node.value
+    if "\\" in value or "\n" in value or "\r" in value or "\000" in value:
+        for char, escape in _ESCAPES:
+            value = value.replace(char, escape)
+    if "\"" not in value:
+        return "\"" + value + "\""
+    if "'" not in value:
+        return "'" + value + "'"
+
+    # A quoted string ends at the first quote character, even an escaped one,
+    # so the quotes are written as hex escapes.
+    return "\"" + value.replace("\"", "\\x22") + "\""
 
 def _format_item(item):
     lhs, op, rhs = item
@@ -551,7 +571,12 @@ def marker_to_string(markers):
     Variables and `extra`/`extras`/`dependency_groups` values are emitted in
     their normalized form, string values are double-quoted (or single-quoted
     when the value contains `"`), and redundant outer parentheses around a
-    group are dropped. Fails if a string value contains both `"` and `'`.
+    group are dropped.
+
+    Unlike upstream, the output can always be parsed again to the same tree:
+    backslashes, newlines, carriage returns and NUL characters are written as
+    escape sequences, and a value that contains both `"` and `'` is
+    double-quoted with `"` written as `\\x22`.
 
     Args:
         markers: A parsed marker tree (from `parse`).
@@ -1085,6 +1110,9 @@ def marker_variables(markers):
     checking `"extra" in markers.variables(m)` does not false-positive on
     quoted strings containing `"extra"`.
 
+    The complete sorted tuple of canonical marker variable names is exported as
+    `markers.VARIABLES`.
+
     Args:
         markers: A parsed marker tree (list), as returned by `parse`. An empty
             list returns `[]`.
@@ -1126,4 +1154,5 @@ markers = struct(
     format_full_version = format_full_version,
     to_string = marker_to_string,
     variables = marker_variables,
+    VARIABLES = VARIABLES,
 )

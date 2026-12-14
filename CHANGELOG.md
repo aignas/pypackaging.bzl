@@ -10,8 +10,17 @@ While the version is 0.x, breaking changes are released as minor versions.
 
 ### Added
 
+- `markers.VARIABLES` is the sorted tuple of the canonical marker variable
+  names.
 - `markers.try_parse(marker_str)` returns `None` instead of failing on an
   invalid marker.
+
+### Changed
+
+- `markers.to_string` escapes backslashes, newlines, carriage returns and NUL
+  characters, and writes `"` as `\x22` when a value contains both quote
+  characters, instead of failing, so that its output always parses to the same
+  marker.
 
 ## [0.4.1] - 2026-11-23
 

@@ -97,6 +97,7 @@ left = pypackaging.markers.evaluate_partial(marker, {"python_version": "3.12"})
 pypackaging.markers.to_string(left)  # 'sys_platform == "linux"'
 pypackaging.markers.variables(marker)  # ["python_version", "sys_platform"]
 pypackaging.markers.try_parse("python_version >=")  # None
+"platform_machine" in pypackaging.markers.VARIABLES  # True
 pypackaging.markers.format_full_version(struct(major = 3, minor = 14, micro = 0, releaselevel = "candidate", serial = 1))  # "3.14.0rc1"
 
 # Requirements: req.name, req.extras, req.specifier, req.url, req.marker,
@@ -174,6 +175,9 @@ differs in the following ways:
   - `markers.evaluate_partial` is not in `packaging`: it evaluates the
     comparisons of the variables that are in `environment` and returns `True`,
     `False` or the marker that is left to evaluate.
+  - `markers.to_string` output always parses to the same marker: backslashes,
+    newlines, carriage returns and NUL characters are escaped, and a value with
+    both `"` and `'` is written with `\x22` (`packaging` fails on the latter).
 - **Requirements**: `requirements.parse` normalizes `name` and returns sorted,
   deduplicated, normalized `extras` (with original spellings in `raw_name` and
   `raw_extras`). `specifier` is `None` for URL requirements.
