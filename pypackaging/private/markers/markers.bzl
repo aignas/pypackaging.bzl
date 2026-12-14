@@ -169,18 +169,23 @@ def syntax_error(ctx, message, span_start, span_end = None):
 
     Internal helper shared with requirements.bzl; not part of the public API.
 
-    When `ctx.errors` is a list, the message is appended to it instead of
-    failing, and the caller must not use what it parsed.
+    When `ctx.errors` is a list, a placeholder is appended to it instead of
+    failing, without formatting the message, and the caller must not use what
+    it parsed.
 
     Args:
         ctx: A struct with `src` (the full source text), `label` (the
             error prefix, e.g. "Invalid marker") and `errors` (`None` to
-            fail, or a list to collect the error in).
+            fail, or a list to record the error in).
         message: The error message.
         span_start: Start of the highlighted span.
         span_end: End of the highlighted span (the caret position); defaults
             to `span_start`.
     """
+    if ctx.errors != None:
+        # `try_parse` only needs to know that there was an error.
+        ctx.errors.append(True)
+        return
     if span_end == None:
         span_end = span_start
 
@@ -188,11 +193,7 @@ def syntax_error(ctx, message, span_start, span_end = None):
     span_start = _code_point_len(ctx.src[:span_start])
     span_end = _code_point_len(ctx.src[:span_end])
     caret = " " * span_start + "~" * (span_end - span_start) + "^"
-    error = "{}: {}\n    {}\n    {}".format(ctx.label, message, ctx.src, caret)
-    if ctx.errors != None:
-        ctx.errors.append(error)
-        return
-    fail(error)
+    fail("{}: {}\n    {}\n    {}".format(ctx.label, message, ctx.src, caret))
 
 def _code_point_len(s):
     """Returns the number of code points in the UTF-8 string `s`."""
