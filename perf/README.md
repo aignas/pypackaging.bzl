@@ -120,7 +120,7 @@ The time is of Bazel 8.5.0 on a laptop, only the ratios are meaningful.
 | `resolver_pubgrub`           | 22729 |    3575.5 |
 | `specifier_set_contains`     |    66 |      11.7 |
 | `specifier_set_parse`        |   146 |      26.2 |
-| `specifier_set_to_range`     |   214 |      31.3 |
+| `specifier_set_to_range`     |   178 |      23.3 |
 | `tags_get_supported`         |  1227 |     186.0 |
 | `version_is_compatible`      |    29 |       6.3 |
 | `version_is_eq_prefix`       |    24 |       5.7 |

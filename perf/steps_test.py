@@ -27,7 +27,7 @@ _STEPS = {
     "resolver_pubgrub": 22729,
     "specifier_set_contains": 66,
     "specifier_set_parse": 146,
-    "specifier_set_to_range": 214,
+    "specifier_set_to_range": 178,
     "tags_get_supported": 1227,
     "version_is_compatible": 29,
     "version_is_eq_prefix": 24,

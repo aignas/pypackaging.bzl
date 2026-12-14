@@ -32,8 +32,12 @@ Differences from `packaging.ranges.VersionRange`:
 load(
     "//pypackaging/private/version:version.bzl",
     "after_post_releases_key",
+    "dev0_key",
+    "dev0_of_key",
+    "next_dev_key",
+    "next_post_dev0_key",
+    "next_pre_dev0_key",
     "try_parse_version",
-    "version_key",
 )
 
 visibility(["//", "//pypackaging/..."])
@@ -68,7 +72,7 @@ _EMPTY = ()
 _FULL = ((None, False, None, False),)
 
 # The key of `0.dev0`, the smallest version.
-_MIN_KEY = version_key(0, (0,), dev = ("dev", 0))
+_MIN_KEY = dev0_key(0, (0,))
 
 def _segment(lower, lower_inclusive, upper, upper_inclusive):
     """Returns the range of a single segment."""
@@ -77,10 +81,6 @@ def _segment(lower, lower_inclusive, upper, upper_inclusive):
     if upper == _MIN_KEY and not upper_inclusive:
         return _EMPTY
     return ((lower, lower_inclusive, upper, upper_inclusive),)
-
-def _dev0(epoch, release):
-    """Returns the key of `release.dev0`, the smallest version of a release."""
-    return version_key(epoch, release, dev = ("dev", 0))
 
 def _after_local_versions(v):
     """Returns the key of the smallest version above `v` and its local versions.
@@ -93,9 +93,8 @@ def _after_local_versions(v):
         the `.dev0` of the post-release after `v`.
     """
     if v.dev != None:
-        return version_key(v.epoch, v.release, v.pre, v.post, ("dev", v.dev[1] + 1))
-    post = 0 if v.post == None else v.post[1] + 1
-    return version_key(v.epoch, v.release, v.pre, ("post", post), ("dev", 0))
+        return next_dev_key(v)
+    return next_post_dev0_key(v)
 
 def _greater(v):
     """Returns the lower bound of `>v`, which is inclusive.
@@ -110,7 +109,7 @@ def _greater(v):
     if v.dev != None or v.post != None:
         return _after_local_versions(v)
     if v.pre != None:
-        return version_key(v.epoch, v.release, (v.pre[0], v.pre[1] + 1), None, ("dev", 0))
+        return next_pre_dev0_key(v)
     return after_post_releases_key(v.epoch, v.release)
 
 def _less(v):
@@ -124,7 +123,7 @@ def _less(v):
     """
     if v.is_prerelease:
         return v.key
-    return version_key(v.epoch, v.release, None, v.post, ("dev", 0))
+    return dev0_of_key(v)
 
 def specifier_range(operator, v, wildcard):
     """Returns the range of a valid specifier.
@@ -149,12 +148,12 @@ def specifier_range(operator, v, wildcard):
         return _segment(_greater(v), True, None, False)
     if operator == "~=":
         prefix = v.release[:-1]
-        upper = _dev0(v.epoch, prefix[:-1] + (prefix[-1] + 1,))
+        upper = dev0_key(v.epoch, prefix[:-1] + (prefix[-1] + 1,))
         return _segment(v.key, True, upper, False)
 
     if wildcard:
-        lower = _dev0(v.epoch, v.release)
-        upper = _dev0(v.epoch, v.release[:-1] + (v.release[-1] + 1,))
+        lower = dev0_key(v.epoch, v.release)
+        upper = dev0_key(v.epoch, v.release[:-1] + (v.release[-1] + 1,))
         equal = _segment(lower, True, upper, False)
     elif v.local != None:
         equal = _segment(v.key, True, v.key, True)

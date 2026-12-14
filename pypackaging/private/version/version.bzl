@@ -73,8 +73,8 @@ def _trim_release(release):
 # The keys of the versions compare like the versions: `(epoch, release,
 # suffix[, local])`, where the release has no trailing zeros and the suffix is
 # `(pre_rank, pre_n, post_rank, post_n, dev_rank, dev_n)`. ranges.bzl builds
-# the bounds of the ranges with `version_key` and `after_post_releases_key`,
-# which depend on this layout, so keep them next to it.
+# the bounds of the ranges with the `*_key` helpers below, which depend on
+# this layout, so keep them next to it.
 def _cmpkey(epoch, release, pre, post, dev, local):
     # Strip trailing zeros: 1.0.0 compares equal to 1.
     trimmed = _trim_release(release)
@@ -109,22 +109,44 @@ def _cmpkey(epoch, release, pre, post, dev, local):
 
     return (epoch, trimmed, suffix, cmp_local)
 
-def version_key(epoch, release, pre = None, post = None, dev = None):
-    """Returns the key of a version without a local segment.
+# The keys of the versions that bound the ranges in ranges.bzl. They are
+# derived from the key of a version without a local segment by changing its
+# suffix, which is cheaper than building them with `_cmpkey`. Internal helpers
+# for ranges.bzl; not part of the public API.
 
-    Internal helper for ranges.bzl; not part of the public API.
+_DEV0_SUFFIX = (_PRE_RANK_DEV_ONLY, 0, 0, 0, 0, 0)
 
-    Args:
-        epoch: The epoch.
-        release: The release tuple.
-        pre: The pre-release tuple, e.g. `("rc", 1)`, or None.
-        post: The post-release tuple, e.g. `("post", 1)`, or None.
-        dev: The development release tuple, e.g. `("dev", 1)`, or None.
+def dev0_key(epoch, release):
+    """Returns the key of `epoch!release.dev0`, the smallest version of it."""
+    return (epoch, _trim_release(release), _DEV0_SUFFIX)
 
-    Returns:
-        The `key` that `parse` would set for this version.
+def dev0_of_key(v):
+    """Returns the key of `v.dev0` for a version `v` that is no pre-release."""
+    if v.post == None:
+        return (v.key[0], v.key[1], _DEV0_SUFFIX)
+    return (v.key[0], v.key[1], v.key[2][:4] + (0, 0))
+
+def next_dev_key(v):
+    """Returns the key of `v.dev(N+1)` for a development release `v.devN`."""
+    s = v.key[2]
+    return (v.key[0], v.key[1], s[:5] + (s[5] + 1,))
+
+def next_post_dev0_key(v):
+    """Returns the key of the `.dev0` of the post-release after `v`.
+
+    `v` must not be a development release.
     """
-    return _cmpkey(epoch, release, pre, post, dev, None)
+    s = v.key[2]
+    post_n = s[3] + 1 if s[2] else 0
+    return (v.key[0], v.key[1], s[:2] + (1, post_n, 0, 0))
+
+def next_pre_dev0_key(v):
+    """Returns the key of `X{a,b,rc}(N+1).dev0` for a pre-release `v`.
+
+    `v` must be neither a post- nor a development release.
+    """
+    s = v.key[2]
+    return (v.key[0], v.key[1], (s[0], s[1] + 1, 0, 0, 0, 0))
 
 # Above the suffix of a final release and of its post-releases, whose post
 # rank is at most 1, and below the next release, whose release tuple is
