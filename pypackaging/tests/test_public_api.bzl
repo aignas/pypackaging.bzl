@@ -5,7 +5,7 @@ load(":test_helpers.bzl", "unit_test_suite")
 
 # The complete public API.
 _PUBLIC_API = {
-    "markers": ["VARIABLES", "evaluate", "evaluate_partial", "format_full_version", "parse", "to_string", "variables"],
+    "markers": ["VARIABLES", "evaluate", "evaluate_partial", "format_full_version", "parse", "to_string", "try_parse", "variables"],
     "requirements": ["parse", "to_string"],
     "specifiers": [
         "contains",
@@ -74,6 +74,7 @@ def _test_keyword_arguments_impl(env, _target):
     env.expect.that_bool(p.specifiers.set_prereleases(spec_set = spec_set) == None).equals(True)
 
     marker = p.markers.parse(marker_str = "os_name == 'nt'")
+    env.expect.that_str(repr(p.markers.try_parse(marker_str = "os_name == 'nt'"))).equals(repr(marker))
     env.expect.that_bool(p.markers.evaluate(markers = marker, environment = {"os_name": "nt"})).equals(True)
     env.expect.that_bool(p.markers.evaluate_partial(markers = marker, environment = {"os_name": "nt"})).equals(True)
     env.expect.that_str(p.markers.format_full_version(version_info = struct(major = 3, minor = 14, micro = 0, releaselevel = "candidate", serial = 1))).equals("3.14.0rc1")
@@ -111,6 +112,9 @@ def _test_readme_examples_impl(env, _target):
     left = pypackaging.markers.evaluate_partial(marker, {"python_version": "3.12"})
     env.expect.that_str(pypackaging.markers.to_string(left)).equals('sys_platform == "linux"')
     env.expect.that_collection(pypackaging.markers.variables(marker)).contains_exactly(["python_version", "sys_platform"]).in_order()
+    env.expect.that_bool(
+        pypackaging.markers.try_parse("python_version >=") == None,
+    ).equals(True)
     env.expect.that_bool("platform_machine" in pypackaging.markers.VARIABLES).equals(True)
     env.expect.that_str(
         pypackaging.markers.format_full_version(struct(major = 3, minor = 14, micro = 0, releaselevel = "candidate", serial = 1)),

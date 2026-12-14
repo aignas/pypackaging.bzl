@@ -12,6 +12,8 @@ While the version is 0.x, breaking changes are released as minor versions.
 
 - `markers.VARIABLES` is the sorted tuple of the canonical marker variable
   names.
+- `markers.try_parse(marker_str)` returns `None` instead of failing on an
+  invalid marker.
 
 ### Changed
 

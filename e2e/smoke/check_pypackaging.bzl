@@ -82,6 +82,7 @@ def _check_markers():
         markers.variables(parsed) == ["os_name", "python_version", "sys_platform"],
         "markers.variables(parsed)",
     )
+    _check(markers.try_parse("os_name ==") == None, "markers.try_parse(invalid)")
     _check("platform_machine" in markers.VARIABLES, "markers.VARIABLES")
     _check(
         markers.to_string(markers.parse("os_name == 'a\\x27b\"c'")) == "os_name == \"a'b\\x22c\"",

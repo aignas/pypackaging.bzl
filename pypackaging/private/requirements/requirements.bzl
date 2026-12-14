@@ -67,7 +67,7 @@ def _parse(req_str):
     Returns:
         A struct with the raw (unnormalized) parts.
     """
-    ctx = struct(src = req_str, label = "Invalid requirement")
+    ctx = struct(src = req_str, label = "Invalid requirement", errors = None)
     src = req_str
     n = len(src)
 

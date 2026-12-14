@@ -96,6 +96,7 @@ pypackaging.markers.evaluate(marker, {"python_version": "3.12", "sys_platform": 
 left = pypackaging.markers.evaluate_partial(marker, {"python_version": "3.12"})
 pypackaging.markers.to_string(left)  # 'sys_platform == "linux"'
 pypackaging.markers.variables(marker)  # ["python_version", "sys_platform"]
+pypackaging.markers.try_parse("python_version >=")  # None
 "platform_machine" in pypackaging.markers.VARIABLES  # True
 pypackaging.markers.format_full_version(struct(major = 3, minor = 14, micro = 0, releaselevel = "candidate", serial = 1))  # "3.14.0rc1"
 
@@ -155,7 +156,8 @@ Because Starlark has no classes, exceptions, or host Python runtime, the API
 differs in the following ways:
 
 - **Structs and `fail()`**: Parsed objects are structs rather than classes, and
-  invalid inputs call `fail()` (`version.try_parse` returns `None`).
+  invalid inputs call `fail()` (`version.try_parse` and `markers.try_parse`
+  return `None`).
 - **Versions**: Compare versions via their `key` field (`v1.key < v2.key`), and
   use `version.to_string(v)` for the normalized string (`version_str` retains
   the input text).
